@@ -12,7 +12,7 @@ Le bouton **Store** est accessible depuis le court. Carlos et Yannick sont gratu
 
 ### Déploiement ArcadeFleet
 
-Publier les fichiers du jeu sur ArcadeFleet sous le nom `tennis`. L’archive doit inclure `index.html` à la racine et `.well-known/espresso.json`, le fichier de preuve du domaine déjà vérifié dans Espresso Connect. Vérifier l’archive avec `/api/v1/check` avant le déploiement. Les mises à jour sont publiées par le wallet qui a financé le premier déploiement. [Documentation ArcadeFleet](https://docs.arcadefleet.com/)
+Publier les fichiers du jeu sur ArcadeFleet sous le nom `tennis`. L’archive doit inclure `index.html` et `cover.png` à la racine, ainsi que `.well-known/espresso.json`, le fichier de preuve du domaine vérifié dans Espresso Connect. Le catalogue utilise le `<title>` de la page et la capture de jeu de la version publiée. Garder `cover.png` au format 1200 × 750 et sous 500 Ko. Vérifier l’archive avec `/api/v1/check` avant le déploiement. Les mises à jour sont publiées par le wallet qui a financé le premier déploiement. [Documentation ArcadeFleet](https://docs.arcadefleet.com/)
 
 ### Journaux de jeu
 

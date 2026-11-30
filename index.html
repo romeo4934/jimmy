@@ -61,14 +61,15 @@
 
 <dialog id="invite-dialog" class="arcade-dialog" aria-labelledby="invite-title">
 <div class="dialog-heading"><h2 id="invite-title">Play with a friend</h2><form method="dialog"><button type="submit" aria-label="Close invite">×</button></form></div>
-<button id="espresso-connect" class="secondary" type="button" hidden>Connect Espresso Cash</button>
 <form id="espresso-host-fields" autocomplete="off">
+<div id="espresso-invite-details">
+<p>Share a link in any chat, or enter your friend’s Espresso username to send it in the app.</p>
 <label for="espresso-to">Espresso username (optional)</label>
 <input id="espresso-to" type="text" autocapitalize="none" maxlength="64" placeholder="@username">
+</div>
 <button id="espresso-send" type="submit">Share invite</button>
 </form>
 <button id="espresso-join" type="button" hidden>Join match</button>
-<button id="espresso-share-button" type="button" hidden>Share invite</button>
 <p id="espresso-status" role="status"></p>
 <button id="reset" class="secondary" type="button" hidden>Back to court</button>
 </dialog>
@@ -126,6 +127,6 @@
   }
 </script>
 <script defer src="https://connect.espressocash.com/sdk.js?v=espresso-share"></script>
-<script type="module" src="./app.js?v=espresso-share"></script>
+<script type="module" src="./app.js?v=invite-action"></script>
 </body>
 </html>

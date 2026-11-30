@@ -1,4 +1,4 @@
-import { setupEspresso } from './espresso.js?v=espresso-share';
+import { setupEspresso } from './espresso.js?v=invite-action';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
 import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
 import { roster, setupStore } from './store.js?v=store-roster';
