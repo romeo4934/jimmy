@@ -10,15 +10,15 @@ Le jeu ouvre directement le court contre le CPU. Pour jouer avec un ami, clique 
 
 Le bouton **Store** est accessible depuis le court. Carlos et Yannick sont gratuits. Casper et Naomi coûtent 0,10 USDC chacun. Espresso conserve les achats et vérifie les tenues payantes dans les parties en ligne. Les joueurs ont les mêmes caractéristiques de jeu. [Espresso Saves](https://docs.espressocash.com/#saves) synchronise le joueur choisi et les sons du court. Après un match en ligne, l’écran du score permet d’envoyer un pourboire de 0,10 USDC à l’adversaire, avec confirmation dans Espresso Cash. [Espresso Tips](https://docs.espressocash.com/#tips)
 
-### Déploiement Espresso Cash
+### Déploiement ArcadeFleet
 
-L’origine `https://tennis.arcadefleet.com` est vérifiée dans [Espresso Connect Developers](https://connect.espressocash.com/developers). GitHub Pages sert le fichier de preuve à `/.well-known/espresso.json`. Le SDK Espresso gère les invitations et les rooms depuis le navigateur.
+Publier les fichiers du jeu sur ArcadeFleet sous le nom `tennis`. L’archive doit inclure `index.html` à la racine et `.well-known/espresso.json`, le fichier de preuve du domaine déjà vérifié dans Espresso Connect. Vérifier l’archive avec `/api/v1/check` avant le déploiement. Les mises à jour sont publiées par le wallet qui a financé le premier déploiement. [Documentation ArcadeFleet](https://docs.arcadefleet.com/)
 
 ### Journaux de jeu
 
 Sur le site public, le bouton **Accept & play** active le partage des statistiques de jeu et ouvre le court. Le choix est conservé dans ce navigateur. Dans **Menu → Settings**, désactiver **Share anonymous gameplay** termine la partie en cours et rouvre l’écran d’entrée. Les journaux contiennent les résultats des points et de l’entraînement, le timing, la puissance, le bonus de vitesse et le type de commande. L’identifiant anonyme est propre au navigateur. Les pseudos, les wallets et les invitations restent hors de ces journaux. **Menu → Diagnostics** permet toujours d’exporter un journal local.
 
-Pour analyser les échanges, lire le jeu `tennis.arcadefleet.com` avec la clé `GAME_LOGS_KEY` depuis un environnement privé. Filtrer par mode et type de commande avant de comparer les taux de retour, les durées de charge ou les motifs d’échec. [API Espresso Game Logs](https://mcp.espressocash.com/#game-logs)
+Pour analyser les échanges, lire le jeu `tennis.arcadefleet.com` via `POST https://api.arcadefleet.com/games/logs/read`, avec la clé `GAME_LOGS_KEY` émise au premier déploiement dans l’en-tête `X-Game-Logs-Key`. Filtrer par mode et type de commande avant de comparer les taux de retour, les durées de charge ou les motifs d’échec. [Documentation ArcadeFleet](https://docs.arcadefleet.com/llms.txt)
 
 Pour lancer le jeu en local, exécuter `python3 -m http.server 8000` depuis ce dossier et ouvrir `http://localhost:8000`.
 

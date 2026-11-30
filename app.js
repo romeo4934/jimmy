@@ -3,7 +3,7 @@ import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.j
 import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
 import { roster, setupStore } from './store.js?v=store-roster';
 import { setupPreferences } from './preferences.js?v=saves';
-import { gameLogs, pointMetrics } from './game-logs.js?v=release-lob';
+import { gameLogs, pointMetrics } from './game-logs.js?v=arcadefleet';
 
 import { connectionLog, courtSound, playLog } from './feedback.js?v=rooms-diagnostics';
 
@@ -44,6 +44,7 @@ let mode = 'lobby';
 let match = newMatch();
 let view = 0;
 let peer;
+let peerAttempt = 0;
 let peerTimer;
 let opponentName = 'Friend';
 let opponentId;
@@ -263,6 +264,7 @@ document.querySelectorAll('[data-key]').forEach(button => {
 });
 
 function closePeer() {
+  peerAttempt++;
   clearTimeout(peerTimer);
   const previous = peer;
   peer = undefined;
@@ -476,12 +478,15 @@ function waitForPeer(connection) {
   }, 30_000);
 }
 
-function createPeer(index) {
+async function createPeer(index) {
   closePeer();
-  view = index;
-  const connection = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-  peer = connection;
+  const attempt = peerAttempt;
   mode = 'connecting';
+  const iceServers = await espressoLobby.client().iceServers();
+  if (attempt !== peerAttempt) throw new Error('Match cancelled.');
+  view = index;
+  const connection = new RTCPeerConnection({ iceServers });
+  peer = connection;
   connection.oniceconnectionstatechange = () => {
     if (peer === connection) recordConnection(`ICE: ${connection.iceConnectionState}.`);
   };
@@ -646,7 +651,7 @@ const espressoLobby = setupEspresso({
   selectedPlayer: () => ownPlayer.id,
   async createOffer() {
     showSession('Your friend joined.');
-    const connection = createPeer(0);
+    const connection = await createPeer(0);
     attach(connection, connection.createDataChannel('tennis'));
     const offer = await gather(connection, await connection.createOffer());
     if (peer !== connection) throw new Error('Match cancelled.');
@@ -661,7 +666,7 @@ const espressoLobby = setupEspresso({
     opponentName = opponent.name;
     opponentId = opponent.euid;
     opponentPlayer = opponent.appearance;
-    const connection = createPeer(1);
+    const connection = await createPeer(1);
     connection.ondatachannel = event => attach(connection, event.channel);
     await connection.setRemoteDescription(offer);
     const answer = await gather(connection, await connection.createAnswer());

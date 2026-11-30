@@ -1,10 +1,10 @@
 const host = 'tennis.arcadefleet.com';
-const endpoint = 'https://mcp.espressocash.com/games/logs';
+const endpoint = 'https://api.arcadefleet.com/games/logs';
 const consentKey = 'baseline-share-gameplay';
 const playerKey = 'baseline-gameplay-id';
 const batchSize = 50;
 
-// The public intake used by Espresso's brij-log.js. Own the queue so opting
+// The public intake used by ArcadeFleet's brij-log.js. Own the queue so opting
 // out drops unsent data and stops lifecycle events as well as gameplay events.
 export function gameLogs(onPageEnd) {
   const required = location.hostname === host;
@@ -28,7 +28,7 @@ export function gameLogs(onPageEnd) {
       record('session_start');
       timer = setInterval(flush, 10_000);
     }
-    session.queue.push({ type, ts: Math.round(performance.now() - session.start), data: { build: '2026-11-28-release-lob', ...data } });
+    session.queue.push({ type, ts: Math.round(performance.now() - session.start), data: { build: '2026-11-30-arcadefleet', ...data } });
     if (session.queue.length > 250) session.queue.shift();
   }
 
