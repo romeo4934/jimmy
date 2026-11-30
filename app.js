@@ -1,4 +1,4 @@
-import { setupEspresso } from './espresso.js?v=store-roster';
+import { setupEspresso } from './espresso.js?v=espresso-share';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
 import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
 import { roster, setupStore } from './store.js?v=store-roster';
@@ -15,6 +15,7 @@ const inviteDialog = byId('invite-dialog');
 const menuDialog = byId('menu-dialog');
 const storeDialog = byId('store');
 const resultsDialog = byId('match-results');
+const guestRematch = byId('guest-rematch');
 const inviteButton = byId('open-invite');
 const practiceButton = byId('practice');
 const fullscreen = byId('fullscreen');
@@ -274,6 +275,8 @@ function closePeer() {
 
 function clearResult() {
   result = undefined;
+  guestRematch.hidden = true;
+  guestRematch.removeAttribute('href');
   resultsDialog.close();
   byId('view-results').hidden = true;
 }
@@ -356,7 +359,8 @@ function showResult(entry) {
   const drill = entry.type === 'drill';
   if (result || (drill ? entry.drillComplete !== true : ![0, 1].includes(match.winner))) return;
   const opponent = peer ? opponentName : 'CPU';
-  result = { drill, online: Boolean(peer), opponent, opponentId: peer ? opponentId : undefined };
+  const guest = peer && espressoLobby.isGuest;
+  const matchResult = result = { drill, online: Boolean(peer), opponent, opponentId: peer && !guest ? opponentId : undefined };
   clearControls();
   game.classList.remove('in-match');
   byId('status').textContent = '';
@@ -367,6 +371,13 @@ function showResult(entry) {
   byId('view-results').hidden = false;
   inviteButton.hidden = result.online && espressoLobby.isInvitePage;
   updateTip();
+  if (guest) {
+    void espressoLobby.client().installLink().then(link => {
+      if (!link || result !== matchResult) return;
+      guestRematch.href = link;
+      guestRematch.hidden = false;
+    }).catch(error => recordConnection('Couldn’t load the Espresso rematch link.', error));
+  }
   if (!game.querySelector('dialog[open]')) openPanel(resultsDialog);
 }
 

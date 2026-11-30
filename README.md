@@ -4,9 +4,9 @@
 
 Jeu de tennis rétro pour navigateur, avec entraînement contre le CPU et parties à deux sur invitation.
 
-Le jeu ouvre directement le court contre le CPU. Pour jouer avec un ami, clique sur **Invite friend**. Laisse le champ vide pour créer un lien ou saisis son pseudo Espresso pour envoyer l’invitation dans l’app. La page hébergée par Espresso permet à ton ami d’installer l’app et de rejoindre ton invitation. **Accept and play** dans Espresso Cash connecte automatiquement l’invité au jeu.
+Le jeu ouvre directement le court contre le CPU. Pour jouer avec un ami, clique sur **Invite friend**, puis **Share invite**. Espresso ouvre le menu de partage du téléphone ou copie le lien sur ordinateur. Tu peux aussi saisir un pseudo Espresso pour envoyer l’invitation dans l’app. Ton ami peut rejoindre avec Espresso Cash ou choisir **Play now in your browser** pour jouer en invité, sans compte. À la fin du match, le lien **Get Espresso Cash to rematch** lui permet de retrouver l’invitation après l’installation.
 
-[Espresso Rooms](https://docs.espressocash.com/#rooms) transmet les informations de connexion entre les deux navigateurs. Le match démarre après **Accept and play**, puis les échanges du jeu passent directement par WebRTC. Les invitations sont valables une heure. Espresso avertit l’invitant quand son ami accepte. La notification rouvre le match, même si l’onglet initial a été fermé.
+[Espresso Rooms](https://docs.espressocash.com/#rooms) transmet les informations de connexion entre les deux navigateurs. Le match démarre quand les deux joueurs sont en ligne, puis les échanges du jeu passent directement par WebRTC. Les invitations sont valables une heure. Espresso avertit l’invitant quand son ami rejoint la partie. La notification rouvre le match, même si l’onglet initial a été fermé.
 
 Le bouton **Store** est accessible depuis le court. Carlos et Yannick sont gratuits. Casper et Naomi coûtent 0,10 USDC chacun. Espresso conserve les achats et vérifie les tenues payantes dans les parties en ligne. Les joueurs ont les mêmes caractéristiques de jeu. [Espresso Saves](https://docs.espressocash.com/#saves) synchronise le joueur choisi et les sons du court. Après un match en ligne, l’écran du score permet d’envoyer un pourboire de 0,10 USDC à l’adversaire, avec confirmation dans Espresso Cash. [Espresso Tips](https://docs.espressocash.com/#tips)
 

@@ -19,7 +19,7 @@
     if (!accepted) document.documentElement.dataset.playLocked = '';
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=store-roster">
+<link rel="stylesheet" href="./style.css?v=espresso-share">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -65,14 +65,10 @@
 <form id="espresso-host-fields" autocomplete="off">
 <label for="espresso-to">Espresso username (optional)</label>
 <input id="espresso-to" type="text" autocapitalize="none" maxlength="64" placeholder="@username">
-<button id="espresso-send" type="submit">Create invite link</button>
+<button id="espresso-send" type="submit">Share invite</button>
 </form>
 <button id="espresso-join" type="button" hidden>Join match</button>
-<div id="espresso-share" hidden>
-<label for="espresso-share-url">Invite link</label>
-<input id="espresso-share-url" type="text" readonly>
-<button id="espresso-share-button" type="button">Share invite</button>
-</div>
+<button id="espresso-share-button" type="button" hidden>Share invite</button>
 <p id="espresso-status" role="status"></p>
 <button id="reset" class="secondary" type="button" hidden>Back to court</button>
 </dialog>
@@ -119,6 +115,7 @@
   <button id="send-tip" class="secondary" type="button">Tip 0.10 USDC</button>
   <p id="tip-status" role="status"></p>
 </div>
+<a id="guest-rematch" hidden>Get Espresso Cash to rematch</a>
 <button id="results-next" type="button">Play again</button>
 </dialog>
 </section>
@@ -128,7 +125,7 @@
     document.documentElement.dataset.espressoTicket = 'present';
   }
 </script>
-<script defer src="https://connect.espressocash.com/sdk.js?v=arcadefleet"></script>
-<script type="module" src="./app.js?v=arcadefleet"></script>
+<script defer src="https://connect.espressocash.com/sdk.js?v=espresso-share"></script>
+<script type="module" src="./app.js?v=espresso-share"></script>
 </body>
 </html>

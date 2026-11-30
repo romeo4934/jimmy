@@ -17,7 +17,7 @@ function explain(error) {
   if (error?.code === 'room_closed' || error?.code === 'invite_expired' || error?.code === 'room_not_found') {
     return 'This invite is no longer available. Ask your friend for a new link.';
   }
-  if (error?.code === 'permission_denied') return 'Accept the invite in Espresso Cash and open the game from there.';
+  if (error?.code === 'permission_denied') return 'Open the original Espresso invite and choose how to join.';
   return error?.message || 'Could not complete the Espresso invitation.';
 }
 
@@ -43,6 +43,7 @@ async function sendSignal(room, signal, to) {
 async function roomPlayer(room, sender, selected, fallback = 'Friend') {
   const players = await room.players();
   const player = players.find(entry => entry.euid === sender);
+  if (player?.guest) return { name: 'Guest', appearance: allowedPlayer(selected, [], roster[1]) };
   const name = typeof player?.name === 'string' && player.name.trim() ? player.name.trim().slice(0, 64) : fallback;
   const items = Array.isArray(player?.items) ? player.items : [];
   return { name, euid: player?.euid, appearance: allowedPlayer(selected, items, roster[1]) };
@@ -57,11 +58,10 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
   const send = byId('espresso-send');
   const hostFields = byId('espresso-host-fields');
   const usernameField = byId('espresso-to');
-  const share = byId('espresso-share');
-  const shareUrl = byId('espresso-share-url');
+  const shareButton = byId('espresso-share-button');
   const join = byId('espresso-join');
   const status = text => { byId('espresso-status').textContent = text; };
-  let sdk, pendingSignIn, activeRoom, roomTimer, readyTimer;
+  let sdk, pendingSignIn, activeRoom, roomTimer, readyTimer, guestInvite;
   let needsConnection = false;
   let generation = 0, connectionCheck = 0;
   if (isInvitePage) {
@@ -75,15 +75,15 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
   function client() {
     if (!window.EspressoConnect) throw new Error('Espresso Connect could not load. Try again in Safari or Chrome.');
     sdk ??= window.EspressoConnect({ siteName: 'Baseline Club' });
-    if (typeof sdk.room !== 'function' || typeof sdk.invitation !== 'function') {
-      throw new Error('Reload Baseline Club to get the Espresso Rooms update.');
+    if (['room', 'invitation', 'share', 'isGuest', 'installLink'].some(method => typeof sdk[method] !== 'function')) {
+      throw new Error('Reload Baseline Club to get the Espresso invitation update.');
     }
     return sdk;
   }
   function showConnection(connection, refresh = false) {
     needsConnection = !connection;
     connectButton.hidden = isInvitePage || Boolean(connection);
-    if (isInvitePage) join.textContent = connection ? 'Retry joining' : 'Connect and join';
+    if (isInvitePage) join.textContent = connection || guestInvite ? 'Retry joining' : 'Connect and join';
     onConnection(sdk, connection, refresh);
   }
   async function refreshConnection() {
@@ -114,19 +114,32 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
     }
     return pendingSignIn;
   }
-  function showShareLink(value) {
+  function validateInviteLink(value) {
     let url;
     try { url = new URL(value); }
     catch { /* Report a missing or malformed link below. */ }
     if (!url || !inviteOrigins.has(url.origin) || url.username || url.password || !/^\/i\/[^/]+$/.test(url.pathname)) {
       throw new Error('Espresso did not return a valid invite link.');
     }
-    shareUrl.value = url.href;
-    share.hidden = false;
+  }
+  async function shareInvite(espresso, invite, current) {
+    shareButton.disabled = true;
+    const isCurrent = () => current === generation && !shareButton.hidden;
+    try {
+      const outcome = await espresso.share(invite);
+      if (!isCurrent()) return;
+      if (outcome === 'copied') status('Invite link copied. Send it to your friend.');
+      if (outcome === 'shared') status('Waiting for your friend to join…');
+      if (outcome === 'cancelled') status('Tap Share invite when you’re ready.');
+    } catch (error) {
+      if (isCurrent()) status(explain(error));
+    } finally {
+      if (isCurrent()) shareButton.disabled = false;
+    }
   }
   function updateInviteControls(busy) {
     usernameField.disabled = send.disabled = join.disabled = busy;
-    send.textContent = usernameField.value.trim() ? 'Send invite' : 'Create invite link';
+    send.textContent = usernameField.value.trim() ? 'Send invite' : 'Share invite';
   }
   function closeRoom() {
     clearTimeout(roomTimer);
@@ -137,8 +150,9 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
   function reset() {
     generation++;
     closeRoom();
-    share.hidden = true;
-    shareUrl.value = '';
+    shareButton.hidden = true;
+    shareButton.disabled = false;
+    shareButton.onclick = null;
     hostFields.hidden = isInvitePage;
     join.hidden = !isInvitePage || legacyInvite;
     updateInviteControls(false);
@@ -180,6 +194,7 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
       const fallback = username ? '@' + username.replace(/^@/, '') : 'Friend';
       const player = await roomPlayer(room, current.from, undefined, fallback);
       if (!isCurrent(current)) return;
+      shareButton.hidden = true;
       status(`${player.name} joined. Connecting…`);
       record('Second player joined. Preparing a fresh WebRTC offer.');
       const offer = await createOffer();
@@ -256,7 +271,8 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
         status('Connect to Espresso Cash to send an invite.');
         return;
       }
-      const invite = await client().invite({
+      const espresso = client();
+      const invite = await espresso.invite({
         ...(open ? { open: true } : { to: [username] }),
         room: crypto.randomUUID(), title: fixedGameTitle, url: location.origin + location.pathname,
         maxPlayers: 2, expiresIn: inviteLifetime
@@ -264,10 +280,16 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
       if (current !== generation) return;
       if (!invite?.id) throw new Error('Espresso did not return a match room.');
       record(open ? 'Espresso share link created.' : 'Espresso username invite submitted.');
-      if (open) showShareLink(invite.link);
       hostFields.hidden = true;
-      status(open ? 'Share this link. Espresso will notify you when your friend accepts.' :
-        'Espresso will notify you when your friend accepts.');
+      if (open) {
+        validateInviteLink(invite.link);
+        shareButton.hidden = false;
+        shareButton.onclick = () => shareInvite(espresso, invite, current);
+        status('Espresso will notify you when your friend joins.');
+        // Some mobile browsers expire the share gesture while the invite is created.
+        if (navigator.share && navigator.userActivation?.isActive === false) status('Tap Share invite to open your phone’s share menu.');
+        else void shareInvite(espresso, invite, current);
+      } else status('Espresso will notify you when your friend accepts.');
       await openRoom(invite.id, username);
     } catch (error) {
       if (current === generation) failMatch(error);
@@ -282,33 +304,24 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
     event.preventDefault();
     void invite();
   };
-  byId('espresso-share-button').onclick = async () => {
-    const url = shareUrl.value;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: fixedGameTitle, url });
-        return;
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      status('Invite link copied. Espresso will notify you when your friend accepts.');
-    } catch {
-      shareUrl.select();
-      status('Copy the selected invite link and send it to your friend.');
-    }
-  };
   async function joinMatch(interactive) {
     if (!isInvitePage || legacyInvite || join.disabled) return;
     const current = ++generation;
     join.hidden = true;
     updateInviteControls(true);
     record(interactive ? 'Join button tapped.' : 'Trying to join automatically.');
-    status(interactive && needsConnection ? 'Approve sign-in in Espresso Cash, then return to this tab.' : 'Joining your Espresso match…');
+    status(interactive && needsConnection && !guestInvite ? 'Approve sign-in in Espresso Cash, then return to this tab.' : 'Joining your Espresso match…');
     try {
-      const connected = await signIn(interactive);
+      const espresso = client();
+      const inviteId = espresso.invitation();
+      if (!/^inv_[\w-]+$/.test(inviteId ?? '')) throw new Error('Open the original Espresso invite to join this match.');
+      if (!interactive) {
+        const guest = await espresso.isGuest(inviteId);
+        if (current !== generation) return;
+        guestInvite = guest ? inviteId : undefined;
+        if (guest) join.textContent = 'Retry joining';
+      }
+      const connected = guestInvite === inviteId || await signIn(interactive);
       if (current !== generation) return;
       if (!connected) {
         join.hidden = false;
@@ -316,9 +329,6 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
         status('Connect with the Espresso account that accepted this invite.');
         return;
       }
-      const espresso = client();
-      const inviteId = espresso.invitation();
-      if (!/^inv_[\w-]+$/.test(inviteId ?? '')) throw new Error('Open the invite from Espresso Cash to join this match.');
       record('Checking access to the Espresso room.');
       status('Finding your match…');
       await openRoom(inviteId);
@@ -344,9 +354,11 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
   });
   return {
     get isInvitePage() { return isInvitePage; },
+    get isGuest() { return Boolean(guestInvite); },
     leaveInvite() {
       if (!isInvitePage) return;
       isInvitePage = false;
+      guestInvite = undefined;
       history.replaceState(null, '', location.pathname);
       void refreshConnection();
     },
