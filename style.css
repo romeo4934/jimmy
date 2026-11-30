@@ -12,7 +12,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--panel); color: var(--cream); }
 [hidden] { display: none !important; }
-button, input, textarea { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button {
   padding: .65rem 1rem;
   border: 1px solid transparent;
@@ -23,7 +23,7 @@ button {
   cursor: pointer;
 }
 button:hover { background: #f4ffad; }
-button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, textarea:focus-visible {
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 3px;
 }
@@ -236,7 +236,7 @@ button.secondary:hover { background: #31554b; }
 .dialog-heading h2 { min-width: 0; margin: 0; font-size: clamp(1.4rem, 5vmin, 2rem); line-height: 1.05; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .dialog-heading button { width: 38px; height: 38px; padding: 0; color: var(--cream); background: #22433d; font-size: 1.5rem; line-height: 1; }
 .dialog-heading button:hover { background: #31554b; }
-.arcade-dialog > button, #espresso-share, #match-tip button { width: 100%; margin: .28rem 0; }
+.arcade-dialog > button, #espresso-share { width: 100%; margin: .28rem 0; }
 .invite-link-row { display: flex; gap: .5rem; margin: .45rem 0; }
 .arcade-dialog .invite-link-row input[type="text"] { min-width: 0; margin: 0; }
 .invite-link-row button { flex: none; }
@@ -255,6 +255,14 @@ button.secondary:hover { background: #31554b; }
   color: var(--cream);
 }
 .arcade-dialog textarea { resize: vertical; font: .78rem/1.4 ui-monospace, monospace; }
+.arcade-dialog select {
+  margin-bottom: .65rem;
+  padding: .45rem .6rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 5px;
+  background: #193632;
+  color: var(--cream);
+}
 .menu-actions { display: grid; gap: 7px; }
 .options { padding: .55rem 0; border-top: 1px solid var(--panel-border); font-size: .85rem; }
 .options summary { cursor: pointer; font-weight: 750; }
@@ -270,7 +278,8 @@ button.secondary:hover { background: #31554b; }
 .store-roster button { width: 100%; padding: .4rem; }
 @media (min-width: 550px) { .store-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .arcade-dialog .final-score { margin: .45rem 0 .9rem; color: var(--lime); font: 800 clamp(1.1rem, 4vmin, 1.55rem)/1.25 ui-monospace, monospace; }
-#send-tip { overflow-wrap: anywhere; }
+.tip-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin: .45rem 0; }
+.tip-actions button { min-height: 44px; padding: .45rem .28rem; }
 
 .play-entry { display: none; }
 [data-play-locked] #play-app { display: none; }

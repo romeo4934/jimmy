@@ -1,13 +1,15 @@
 const fields = {
   player: { local: 'baseline-player', cloud: 'baseline.player' },
-  sound: { local: 'baseline-court-sound', cloud: 'baseline.sound' }
+  sound: { local: 'baseline-court-sound', cloud: 'baseline.sound' },
+  tip: { local: 'baseline-my-tip', cloud: 'myTip' }
 };
 const ownerKey = 'baseline-settings-account';
 
-export function setupPreferences({ validPlayer, record }) {
+export function setupPreferences({ validPlayer, validTip, record }) {
   const keys = Object.keys(fields);
   const listeners = new Map();
-  const valid = (key, value) => key === 'player' ? validPlayer(value) : typeof value === 'boolean';
+  const validators = { player: validPlayer, sound: value => typeof value === 'boolean', tip: validTip };
+  const valid = (key, value) => validators[key]?.(value) === true;
   const values = {};
   let active;
 

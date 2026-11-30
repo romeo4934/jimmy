@@ -212,7 +212,7 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
       linkBox.hidden = true;
       status(`${player.name} joined. Connecting…`);
       record('Second player joined. Preparing a fresh WebRTC offer.');
-      const offer = await createOffer();
+      const offer = await createOffer({ id: inviteId, round: current.round });
       if (!isCurrent(current)) return;
       await sendSignal(room, { ...offer, attempt: current.attempt, round: current.round, player: selectedPlayer() }, current.from);
     }
@@ -227,7 +227,7 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
       if (!isCurrent(current)) return;
       record('Fresh host offer received.');
       status('Connecting to your friend…');
-      await takeOffer({ type: 'offer', sdp: signal.sdp }, player, async answer => {
+      await takeOffer({ type: 'offer', sdp: signal.sdp }, player, { id: inviteId, round: current.round }, async answer => {
         if (!isCurrent(current)) return;
         await sendSignal(room, { ...answer, attempt, round: current.round, player: selectedPlayer() }, host.euid);
         if (isCurrent(current)) record('Answer sent to the host.');

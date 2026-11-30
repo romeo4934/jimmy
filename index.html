@@ -19,7 +19,7 @@
     if (!accepted) document.documentElement.dataset.playLocked = '';
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=espresso-open-invite">
+<link rel="stylesheet" href="./style.css?v=match-tips">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -84,6 +84,8 @@
 <details class="options">
 <summary>Settings</summary>
 <label><input id="sound-enabled" type="checkbox" checked> Court sounds</label>
+<label for="my-tip">My tip</label>
+<select id="my-tip"><option value="off">Off</option></select>
 <div id="share-gameplay-settings" hidden>
 <label><input id="share-gameplay" type="checkbox" aria-describedby="share-gameplay-help"> Share anonymous gameplay</label>
 <p id="share-gameplay-help">Turning off sharing ends the current match and returns you to the entry screen.</p>
@@ -113,9 +115,18 @@
 <div class="dialog-heading"><h2 id="results-title">Match over</h2><form method="dialog"><button type="submit" aria-label="Close results">×</button></form></div>
 <p id="final-score" class="final-score"></p>
 <div id="match-tip" hidden>
-  <button id="send-tip" class="secondary" type="button">Tip 0.10 USDC</button>
-  <p id="tip-status" role="status"></p>
+  <p id="tip-prompt"></p>
+  <div id="tip-amount" hidden>
+    <label for="tip-choice">Tip amount</label>
+    <select id="tip-choice"></select>
+  </div>
+  <div class="tip-actions">
+    <button id="send-tip" type="button">Tip</button>
+    <button id="other-tip" class="secondary" type="button" aria-expanded="false" aria-controls="tip-amount">Other amount</button>
+    <button id="skip-tip" class="secondary" type="button">Not now</button>
+  </div>
 </div>
+<p id="tip-status" role="status"></p>
 <a id="guest-rematch" hidden>Get Espresso Cash to rematch</a>
 <button id="results-next" type="button">Play again</button>
 </dialog>
@@ -127,6 +138,6 @@
   }
 </script>
 <script defer src="https://connect.espressocash.com/sdk.js?v=espresso-open-invite"></script>
-<script type="module" src="./app.js?v=espresso-open-invite"></script>
+<script type="module" src="./app.js?v=match-tips"></script>
 </body>
 </html>
