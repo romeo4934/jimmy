@@ -19,7 +19,7 @@
     if (!accepted) document.documentElement.dataset.playLocked = '';
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=menu-tip">
+<link rel="stylesheet" href="./style.css?v=espresso-match-end">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -116,31 +116,7 @@
 <dialog id="match-results" class="arcade-dialog" aria-labelledby="results-title">
 <div class="dialog-heading"><h2 id="results-title">Match over</h2><form method="dialog"><button type="submit" aria-label="Close results">×</button></form></div>
 <p id="final-score" class="final-score"></p>
-<div id="match-tip" hidden>
-  <p id="tip-prompt"></p>
-  <div id="tip-amount" hidden>
-    <label for="tip-choice">Tip amount</label>
-    <select id="tip-choice"></select>
-  </div>
-  <div class="tip-actions">
-    <button id="send-tip" type="button">Tip</button>
-    <button id="other-tip" class="secondary" type="button" aria-expanded="false" aria-controls="tip-amount">Other amount</button>
-    <button id="skip-tip" class="secondary" type="button">Not now</button>
-  </div>
-</div>
 <p id="tip-status" role="status"></p>
-<section id="guest-offer" aria-labelledby="guest-offer-title" hidden>
-  <h3 id="guest-offer-title">Get Espresso Cash, free</h3>
-  <ul>
-    <li><span aria-hidden="true">🎮</span> Get game invites from friends in the app</li>
-    <li><span aria-hidden="true">🔓</span> Unlock premium players Casper and Naomi</li>
-    <li><span aria-hidden="true">🤝</span> Tip your friends and get tipped when you win</li>
-  </ul>
-  <div class="guest-offer-actions">
-    <a id="guest-rematch">Get the app and rematch</a>
-    <button id="skip-guest-offer" class="secondary" type="button">Not now</button>
-  </div>
-</section>
 <button id="results-next" type="button">Play again</button>
 </dialog>
 </section>
@@ -150,7 +126,7 @@
     document.documentElement.dataset.espressoTicket = 'present';
   }
 </script>
-<script defer src="https://connect.espressocash.com/sdk.js?v=espresso-open-invite"></script>
-<script type="module" src="./app.js?v=guest-rematch"></script>
+<script defer src="https://connect.espressocash.com/sdk.js?v=espresso-match-end"></script>
+<script type="module" src="./app.js?v=espresso-match-end"></script>
 </body>
 </html>

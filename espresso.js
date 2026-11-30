@@ -77,7 +77,7 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
   function client() {
     if (!window.EspressoConnect) throw new Error('Espresso Connect could not load. Try again in Safari or Chrome.');
     sdk ??= window.EspressoConnect({ siteName: 'Baseline Club' });
-    if (['room', 'invitation', 'share', 'isGuest', 'installLink'].some(method => typeof sdk[method] !== 'function')) {
+    if (['room', 'invitation', 'share', 'isGuest'].some(method => typeof sdk[method] !== 'function')) {
       throw new Error('Reload Baseline Club to get the Espresso invitation update.');
     }
     return sdk;

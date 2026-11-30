@@ -310,27 +310,7 @@ button.secondary:hover { background: #31554b; }
 .store-roster button { width: 100%; padding: .4rem; }
 @media (min-width: 550px) { .store-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .arcade-dialog .final-score { margin: .45rem 0 .9rem; color: var(--lime); font: 800 clamp(1.1rem, 4vmin, 1.55rem)/1.25 ui-monospace, monospace; }
-.tip-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin: .45rem 0; }
-.tip-actions button { min-height: 44px; padding: .45rem .28rem; }
-#guest-offer { margin: .6rem 0; padding-top: .65rem; border-top: 1px solid var(--panel-border); }
-#guest-offer-title { margin: 0; font-size: 1.05rem; }
-#guest-offer ul { margin: .5rem 0 .65rem; padding: 0; list-style: none; color: var(--muted); font-size: .86rem; }
-#guest-offer li + li { margin-top: .28rem; }
-.guest-offer-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
-.guest-offer-actions > * { min-height: 44px; padding: .45rem .5rem; }
-#guest-rematch {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: var(--lime);
-  color: var(--ink);
-  font-weight: 800;
-  text-align: center;
-  text-decoration: none;
-}
-#guest-rematch:hover { background: #f4ffad; }
+#match-results[open]:not(:modal) { position: fixed; inset: 0; height: fit-content; z-index: 4; }
 
 .play-entry { display: none; }
 [data-play-locked] #play-app { display: none; }

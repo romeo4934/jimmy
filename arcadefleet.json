@@ -1,0 +1,12 @@
+{
+  "min_age": 13,
+  "genre": "sports",
+  "players": "1-2",
+  "features": ["online", "vs_computer", "purchases", "tips", "logs", "guests"],
+  "devices": ["mobile", "desktop"],
+  "developer": {
+    "name": "Samuel",
+    "country": "USA",
+    "email": "support@brij.fi"
+  }
+}
