@@ -19,7 +19,7 @@
     if (!accepted) document.documentElement.dataset.playLocked = '';
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=espresso-share">
+<link rel="stylesheet" href="./style.css?v=espresso-open-invite">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -61,14 +61,14 @@
 
 <dialog id="invite-dialog" class="arcade-dialog" aria-labelledby="invite-title">
 <div class="dialog-heading"><h2 id="invite-title">Play with a friend</h2><form method="dialog"><button type="submit" aria-label="Close invite">×</button></form></div>
-<form id="espresso-host-fields" autocomplete="off">
-<div id="espresso-invite-details">
-<p>Share a link in any chat, or enter your friend’s Espresso username to send it in the app.</p>
-<label for="espresso-to">Espresso username (optional)</label>
-<input id="espresso-to" type="text" autocapitalize="none" maxlength="64" placeholder="@username">
+<div id="espresso-link-box" hidden>
+  <div class="invite-link-row">
+    <input id="espresso-invite-link" type="text" aria-label="Invite link" readonly>
+    <button id="espresso-copy" class="secondary" type="button">Copy</button>
+  </div>
+  <button id="espresso-share" type="button">Share invite</button>
 </div>
-<button id="espresso-send" type="submit">Share invite</button>
-</form>
+<button id="espresso-retry" type="button" hidden>Try again</button>
 <button id="espresso-join" type="button" hidden>Join match</button>
 <p id="espresso-status" role="status"></p>
 <button id="reset" class="secondary" type="button" hidden>Back to court</button>
@@ -126,7 +126,7 @@
     document.documentElement.dataset.espressoTicket = 'present';
   }
 </script>
-<script defer src="https://connect.espressocash.com/sdk.js?v=espresso-share"></script>
-<script type="module" src="./app.js?v=invite-action"></script>
+<script defer src="https://connect.espressocash.com/sdk.js?v=espresso-open-invite"></script>
+<script type="module" src="./app.js?v=espresso-open-invite"></script>
 </body>
 </html>

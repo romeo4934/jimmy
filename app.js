@@ -1,4 +1,4 @@
-import { setupEspresso } from './espresso.js?v=invite-action';
+import { setupEspresso } from './espresso.js?v=espresso-open-invite';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
 import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
 import { roster, setupStore } from './store.js?v=store-roster';
@@ -194,6 +194,7 @@ byId('open-menu').onclick = () => openPanel(menuDialog);
 inviteButton.onclick = () => {
   if (result?.online && mode === 'playing') espressoLobby.reset();
   openPanel(inviteDialog);
+  if (!espressoLobby.isInvitePage) void espressoLobby.createInvite();
 };
 byId('view-results').onclick = () => openPanel(resultsDialog);
 
