@@ -19,7 +19,7 @@
     if (!accepted) document.documentElement.dataset.playLocked = '';
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=guest-rematch">
+<link rel="stylesheet" href="./style.css?v=menu-tip">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -80,12 +80,14 @@
   <button id="practice" type="button">Play vs CPU</button>
   <button id="drill" class="secondary" type="button">Return drill</button>
 </div>
+<div class="menu-tip">
+  <label for="my-tip">My tip</label>
+  <select id="my-tip"><option value="off">Off</option></select>
+</div>
 <p class="controls-hint"><span class="key-controls">Arrows or WASD to move · Z for Drive · X for Lob.<br></span>Hold Drive or Lob to charge. Release near contact to swing.</p>
 <details class="options">
 <summary>Settings</summary>
 <label><input id="sound-enabled" type="checkbox" checked> Court sounds</label>
-<label for="my-tip">My tip</label>
-<select id="my-tip"><option value="off">Off</option></select>
 <div id="share-gameplay-settings" hidden>
 <label><input id="share-gameplay" type="checkbox" aria-describedby="share-gameplay-help"> Share anonymous gameplay</label>
 <p id="share-gameplay-help">Turning off sharing ends the current match and returns you to the entry screen.</p>

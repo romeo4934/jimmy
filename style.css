@@ -263,6 +263,39 @@ button.secondary:hover { background: #31554b; }
   color: var(--cream);
 }
 .menu-actions { display: grid; gap: 7px; }
+.menu-tip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  margin: .7rem 0;
+  padding: .35rem .65rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  background: #193632;
+}
+.menu-tip label { margin: 0; font-weight: 800; }
+.menu-tip select {
+  appearance: none;
+  min-width: 6rem;
+  min-height: 44px;
+  margin: 0;
+  padding-right: 1.8rem;
+  background: #22433d;
+}
+.menu-tip::after {
+  content: '';
+  position: absolute;
+  right: 1.3rem;
+  top: calc(50% - .28rem);
+  width: .42rem;
+  height: .42rem;
+  border: solid var(--cream);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
 .options { padding: .55rem 0; border-top: 1px solid var(--panel-border); font-size: .85rem; }
 .options summary { cursor: pointer; font-weight: 750; }
 .options button { margin: 0 0 .55rem; }
