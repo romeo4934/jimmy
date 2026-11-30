@@ -4,7 +4,7 @@
 
 Jeu de tennis rétro pour navigateur, avec entraînement contre le CPU et parties à deux sur invitation.
 
-Le jeu ouvre directement le court contre le CPU. Clique sur **Invite friend** pour créer un lien. Le bouton **Copy** le copie dans le presse-papiers. **Share invite** utilise Espresso pour ouvrir le menu de partage sur téléphone ou copier le lien sur ordinateur. Ton ami peut rejoindre avec Espresso Cash ou choisir **Play now in your browser** pour jouer en invité, sans compte. À la fin du match, le lien **Get Espresso Cash to rematch** lui permet de retrouver l’invitation après l’installation. [Guide des invitations Espresso](https://docs.espressocash.com/#invites)
+Le jeu ouvre directement le court contre le CPU. Clique sur **Invite friend** pour créer un lien. Le bouton **Copy** le copie dans le presse-papiers. **Share invite** utilise Espresso pour ouvrir le menu de partage sur téléphone ou copier le lien sur ordinateur. Ton ami peut rejoindre avec Espresso Cash ou choisir **Play now in your browser** pour jouer en invité, sans compte. À la fin du match, l’invité peut choisir **Get the app and rematch** pour retrouver l’invitation après l’installation, ou **Not now** pour passer. [Guide des invitations Espresso](https://docs.espressocash.com/#invites)
 
 [Espresso Rooms](https://docs.espressocash.com/#rooms) transmet les informations de connexion entre les deux navigateurs. Le match démarre quand les deux joueurs sont en ligne, puis les échanges du jeu passent directement par WebRTC. Les invitations sont valables une heure. Espresso avertit l’invitant quand son ami rejoint la partie. La notification rouvre le match, même si l’onglet initial a été fermé.
 

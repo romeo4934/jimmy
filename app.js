@@ -15,6 +15,7 @@ const inviteDialog = byId('invite-dialog');
 const menuDialog = byId('menu-dialog');
 const storeDialog = byId('store');
 const resultsDialog = byId('match-results');
+const guestOffer = byId('guest-offer');
 const guestRematch = byId('guest-rematch');
 const inviteButton = byId('open-invite');
 const practiceButton = byId('practice');
@@ -214,6 +215,12 @@ inviteButton.onclick = () => {
   if (!espressoLobby.isInvitePage) void espressoLobby.createInvite();
 };
 byId('view-results').onclick = () => openPanel(resultsDialog);
+resultsDialog.addEventListener('close', () => { guestOffer.hidden = true; });
+guestRematch.addEventListener('click', () => { guestOffer.hidden = true; });
+byId('skip-guest-offer').onclick = () => {
+  guestOffer.hidden = true;
+  byId('results-next').focus();
+};
 
 stick.addEventListener('pointerdown', event => {
   if (mode !== 'playing' || result || drag || event.button !== 0) return;
@@ -297,7 +304,7 @@ function clearResult() {
   tipInbox = undefined;
   result = undefined;
   updateTip();
-  guestRematch.hidden = true;
+  guestOffer.hidden = true;
   guestRematch.removeAttribute('href');
   resultsDialog.close();
   byId('view-results').hidden = true;
@@ -432,7 +439,7 @@ function showResult(entry) {
     void espressoLobby.client().installLink().then(link => {
       if (!link || result !== matchResult) return;
       guestRematch.href = link;
-      guestRematch.hidden = false;
+      guestOffer.hidden = false;
     }).catch(error => recordConnection('Couldn’t load the Espresso rematch link.', error));
   }
   if (!game.querySelector('dialog[open]')) openPanel(resultsDialog);

@@ -19,7 +19,7 @@
     if (!accepted) document.documentElement.dataset.playLocked = '';
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=match-tips">
+<link rel="stylesheet" href="./style.css?v=guest-rematch">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -127,7 +127,18 @@
   </div>
 </div>
 <p id="tip-status" role="status"></p>
-<a id="guest-rematch" hidden>Get Espresso Cash to rematch</a>
+<section id="guest-offer" aria-labelledby="guest-offer-title" hidden>
+  <h3 id="guest-offer-title">Get Espresso Cash, free</h3>
+  <ul>
+    <li><span aria-hidden="true">🎮</span> Get game invites from friends in the app</li>
+    <li><span aria-hidden="true">🔓</span> Unlock premium players Casper and Naomi</li>
+    <li><span aria-hidden="true">🤝</span> Tip your friends and get tipped when you win</li>
+  </ul>
+  <div class="guest-offer-actions">
+    <a id="guest-rematch">Get the app and rematch</a>
+    <button id="skip-guest-offer" class="secondary" type="button">Not now</button>
+  </div>
+</section>
 <button id="results-next" type="button">Play again</button>
 </dialog>
 </section>
@@ -138,6 +149,6 @@
   }
 </script>
 <script defer src="https://connect.espressocash.com/sdk.js?v=espresso-open-invite"></script>
-<script type="module" src="./app.js?v=match-tips"></script>
+<script type="module" src="./app.js?v=guest-rematch"></script>
 </body>
 </html>
