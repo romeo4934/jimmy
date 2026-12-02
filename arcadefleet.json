@@ -2,7 +2,7 @@
   "min_age": 13,
   "genre": "sports",
   "players": "1-2",
-  "features": ["online", "vs_computer", "purchases", "tips", "logs", "guests"],
+  "features": ["online", "vs_computer", "purchases", "tips", "logs", "ads", "guests"],
   "devices": ["mobile", "desktop"],
   "developer": {
     "name": "Samuel",

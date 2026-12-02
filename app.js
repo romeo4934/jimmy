@@ -543,7 +543,19 @@ function playPractice(drill = false) {
 
 practiceButton.onclick = () => playPractice();
 byId('drill').onclick = () => playPractice(true);
-byId('results-next').onclick = () => playPractice(result?.drill === true);
+byId('results-next').onclick = async () => {
+  const finished = result;
+  if (!finished || game.inert) return;
+  if (!finished.drill && typeof window.brij?.ad === 'function') {
+    // The sponsor card lives outside the court and must be able to receive input.
+    resultsDialog.close();
+    game.inert = true;
+    try { await window.brij.ad(); }
+    catch (error) { recordConnection('ArcadeFleet sponsor break unavailable.', error); }
+    finally { game.inert = false; }
+  }
+  if (result === finished) playPractice(finished.drill);
+};
 byId('export-log').onclick = async () => {
   const report = log.report();
   try {

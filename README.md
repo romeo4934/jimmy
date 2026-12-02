@@ -22,6 +22,8 @@ Sur le site public, le bouton **Accept & play** active le partage des statistiqu
 
 Pour analyser les échanges, lire le jeu `tennis.arcadefleet.com` via `POST https://api.arcadefleet.com/games/logs/read`, avec la clé `GAME_LOGS_KEY` émise au premier déploiement dans l’en-tête `X-Game-Logs-Key`. Filtrer par mode et type de commande avant de comparer les taux de retour, les durées de charge ou les motifs d’échec. [Documentation ArcadeFleet](https://docs.arcadefleet.com/llms.txt)
 
+En quittant le score d’un match, ArcadeFleet peut afficher une carte de sponsor avant le retour sur le court. ArcadeFleet gère la diffusion, la fréquence et le bouton pour passer la carte. [Documentation des pauses sponsorisées](https://docs.arcadefleet.com/#sponsor-breaks)
+
 Pour lancer le jeu en local, exécuter `python3 -m http.server 8000` depuis ce dossier et ouvrir `http://localhost:8000`.
 
 Sur téléphone, jouer en paysage avec la manette à gauche. Tu peux charger Drive ou Lob avant la frappe adverse. Relâche le bouton près du contact pour frapper. Au clavier, utilise les flèches ou WASD pour te déplacer, Z pour Drive et X pour Lob.
