@@ -14,7 +14,9 @@ Après un match sur invitation entre deux joueurs connectés à Espresso, la fen
 
 ### Déploiement ArcadeFleet
 
-Publier les fichiers du jeu sur ArcadeFleet sous le nom `tennis`. L’archive doit inclure `index.html`, `arcadefleet.json` et `cover.png` à la racine, ainsi que `.well-known/espresso.json`, le fichier de preuve du domaine vérifié dans Espresso Connect. Le catalogue utilise le `<title>`, la déclaration du jeu et la capture de la version publiée. Garder `cover.png` au format 1200 × 750 et sous 500 Ko. Vérifier l’archive avec `/api/v1/check` avant le déploiement. Les mises à jour sont publiées par le wallet qui a financé le premier déploiement. [Documentation ArcadeFleet](https://docs.arcadefleet.com/)
+Publier les fichiers du jeu sur ArcadeFleet sous le nom `tennis`. L’archive doit inclure `index.html`, `arcadefleet.json` et `cover.png` à la racine, ainsi que `.well-known/espresso.json`, le fichier de preuve du domaine vérifié dans Espresso Connect. Le catalogue utilise le `<title>`, la déclaration du jeu et la capture de la version publiée. Garder `cover.png` au format 1200 × 750 et sous 500 Ko. Vérifier l’archive avec `/api/v1/check` avant le déploiement. [Documentation ArcadeFleet](https://docs.arcadefleet.com/)
+
+L’agent de publication demande via Espresso la permission `publisher` sur la ressource `tennis` pour le site `https://www.arcadefleet.com`. Le créateur l’approuve dans Espresso Cash. Une fois la permission active, inclure le jeton privé dans l’en-tête `X-Espresso-Permission` pour demander l’offre x402 et lors de l’envoi de l’archive avec le paiement. [Permissions Espresso](https://docs.espressocash.com/#agent-grants)
 
 ### Journaux de jeu
 
