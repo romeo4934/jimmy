@@ -109,16 +109,13 @@ export function setupStore({ client, signIn, preferences, openPanel, drawPreview
         return;
       }
       if (!owned.includes(player.id)) {
-        status.textContent = `Preparing your ${price} USDC purchase…`;
-        await client().charge(price, {
-          memo: player.id,
-          session: false,
-          onApproval() {
-            pendingItem = player.id;
-            status.textContent = `Approve ${price} USDC in Espresso Cash, then return here.`;
-          }
-        });
+        if (!dialog.open) return;
+        // Espresso puts its approval sheet on the page, behind any native modal.
+        dialog.close();
+        openPanel(dialog, false);
+        status.textContent = '';
         pendingItem = player.id;
+        await client().charge(price, { memo: player.id, session: false });
         await checkPurchases();
       }
       if (owned.includes(player.id)) {
@@ -129,7 +126,12 @@ export function setupStore({ client, signIn, preferences, openPanel, drawPreview
       }
     } catch (error) {
       if (['site_has_no_payout_wallet', 'payout_wallet_not_set'].includes(error?.code)) {
+        pendingItem = undefined;
         status.textContent = 'The store is waiting for the owner to set a payout wallet.';
+      } else if (error?.code === 'not_connected') {
+        pendingItem = undefined;
+        connected = false;
+        status.textContent = 'Connect to Espresso Cash to buy a player.';
       } else if (error?.code === 'declined') {
         pendingItem = undefined;
         status.textContent = 'Payment was declined or expired. You can try again.';

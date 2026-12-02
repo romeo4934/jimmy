@@ -2,9 +2,9 @@ import { allowedPlayer, roster } from './store.js?v=store-roster';
 
 const byId = id => document.getElementById(id);
 const fixedGameTitle = 'Tennis at Baseline Club';
-const inviteOrigins = new Set(['https://connect.espressocash.com', 'https://connect.brij.fi']);
 const maxRoomMessageBytes = 16 * 1024;
 const inviteLifetime = 3600;
+const inviteSignIn = 'Sign in with Espresso Cash to create your invite link.';
 
 function explain(error) {
   if (error?.code === 'site_not_registered' || error?.code === 'site_not_verified') {
@@ -49,22 +49,18 @@ async function roomPlayer(room, sender, selected) {
   return { name, euid: player?.euid, appearance: allowedPlayer(selected, items, roster[1]) };
 }
 
-export function setupEspresso({ record, onConnection, createOffer, inviteReady, takeOffer, applyAnswer, cancelPeer, selectedPlayer }) {
+export function setupEspresso({ record, onConnection, showInvitePanel, beforeInviteSheet, createOffer, inviteReady, takeOffer, applyAnswer, cancelPeer, selectedPlayer }) {
   const params = new URLSearchParams(location.search);
   const incoming = params.get('espresso_invite');
   const legacyInvite = new URLSearchParams(location.hash.slice(1)).has('invite') || Boolean(incoming && params.has('room'));
   let isInvitePage = legacyInvite || incoming !== null;
-  const linkBox = byId('espresso-link-box');
-  const inviteLink = byId('espresso-invite-link');
-  const copy = byId('espresso-copy');
-  const share = byId('espresso-share');
-  const retry = byId('espresso-retry');
+  const inviteAction = byId('espresso-invite-action');
   const join = byId('espresso-join');
   const status = text => { byId('espresso-status').textContent = text; };
+  const rooms = new Set();
   let sdk, pendingSignIn, activeRoom, roomTimer, readyTimer, guestInvite;
   let needsConnection = true;
   let creatingInvite = false;
-  let shareInvitation;
   let generation = 0, connectionCheck = 0;
   if (isInvitePage) {
     record(document.documentElement.dataset.espressoTicket === 'present'
@@ -77,7 +73,7 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
   function client() {
     if (!window.EspressoConnect) throw new Error('Espresso Connect could not load. Try again in Safari or Chrome.');
     sdk ??= window.EspressoConnect({ siteName: 'Baseline Club' });
-    if (['room', 'invitation', 'share', 'isGuest'].some(method => typeof sdk[method] !== 'function')) {
+    if (['room', 'invitation', 'inviteSheet', 'isGuest'].some(method => typeof sdk[method] !== 'function')) {
       throw new Error('Reload Baseline Club to get the Espresso invitation update.');
     }
     return sdk;
@@ -115,60 +111,37 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
     }
     return pendingSignIn;
   }
-  function validateInviteLink(value) {
-    let url;
-    try { url = new URL(value); }
-    catch { /* Report a missing or malformed link below. */ }
-    if (!url || !inviteOrigins.has(url.origin) || url.username || url.password || !/^\/i\/[^/]+$/.test(url.pathname)) {
-      throw new Error('Espresso did not return a valid invite link.');
+  function showInviteAction(message) {
+    inviteAction.textContent = needsConnection ? 'Sign in & create link' : 'Invite';
+    inviteAction.hidden = false;
+    status(message);
+    showInvitePanel();
+  }
+  function closeOtherRooms(keep) {
+    for (const room of rooms) {
+      if (room === keep) continue;
+      room.close();
+      rooms.delete(room);
     }
   }
-  copy.onclick = async () => {
-    const invite = shareInvitation;
-    if (!invite || linkBox.hidden) return;
-    try {
-      await navigator.clipboard.writeText(invite.link);
-      if (shareInvitation === invite && !linkBox.hidden) copy.textContent = 'Copied ✓';
-    } catch {
-      if (shareInvitation === invite && !linkBox.hidden) {
-        copy.textContent = 'Copy';
-        inviteLink.focus();
-        inviteLink.select();
-        status('Copy the selected link, then paste it into your chat.');
-      }
-    }
-  };
-  share.onclick = async () => {
-    const invite = shareInvitation;
-    if (!invite || linkBox.hidden) return;
-    share.disabled = true;
-    try {
-      const outcome = await client().share(invite);
-      if (shareInvitation !== invite || linkBox.hidden) return;
-      if (outcome === 'copied') status('Link copied');
-      if (outcome === 'shared') status('Waiting for your friend to join…');
-    } catch (error) {
-      if (shareInvitation === invite && !linkBox.hidden) status(explain(error));
-    } finally {
-      if (shareInvitation === invite) share.disabled = false;
-    }
-  };
   function closeRoom() {
     clearTimeout(roomTimer);
     clearInterval(readyTimer);
-    activeRoom?.close();
+    closeOtherRooms();
     activeRoom = undefined;
+  }
+  function startRoomTimer(visible) {
+    roomTimer = setTimeout(() => {
+      if (visible || activeRoom) failMatch(new Error('Still waiting for the other player. Open the match from Espresso Cash or create a new invite.'));
+      else closeRoom();
+    }, inviteLifetime * 1000);
   }
   function reset() {
     generation++;
     closeRoom();
     creatingInvite = false;
-    shareInvitation = undefined;
-    linkBox.hidden = true;
-    inviteLink.value = '';
-    copy.textContent = 'Copy';
-    share.disabled = false;
-    retry.hidden = true;
+    inviteAction.hidden = true;
+    inviteAction.disabled = false;
     join.hidden = !isInvitePage || legacyInvite;
     join.disabled = false;
     status(isInvitePage && legacyInvite ? 'This invite was created before Espresso Rooms. Ask your friend for a new invite.' : '');
@@ -178,11 +151,13 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
     reset();
     cancelPeer();
     if (error?.code === 'not_connected') showConnection(null);
-    retry.hidden = isInvitePage;
-    status(explain(error));
+    if (isInvitePage) status(explain(error));
+    else showInviteAction(explain(error));
   }
-  async function openRoom(inviteId) {
-    const room = activeRoom = client().room(inviteId);
+  async function openRoom(inviteId, choosing = false) {
+    const room = client().room(inviteId);
+    rooms.add(room);
+    if (!choosing) activeRoom = room;
     const pending = [];
     let receive;
     let negotiation;
@@ -191,25 +166,30 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
       if (isCurrent(current)) failMatch(error);
     }
     room.onMessage(message => {
-      if (activeRoom !== room) return;
+      if (!rooms.has(room)) return;
       if (receive) receive(message);
       else pending.push(message);
     });
-    const me = await room.me();
-    const [host] = await room.players();
-    if (activeRoom !== room) return;
-    if (!me || !host?.euid) throw new Error('Espresso couldn’t find the players in this match.');
+    let me, host;
+    try {
+      me = await room.me();
+      [host] = await room.players();
+      if (!me || !host?.euid || (choosing && me !== host.euid)) {
+        throw new Error('Espresso couldn’t find the players in this match.');
+      }
+    } catch (error) {
+      room.close();
+      rooms.delete(room);
+      throw error;
+    }
+    if (!rooms.has(room)) return;
     const isHost = me === host.euid;
     const attempt = isHost ? null : crypto.randomUUID();
     record(isHost ? 'Espresso room opened as host.' : 'Espresso room opened as guest.');
-    roomTimer = setTimeout(() => {
-      if (activeRoom === room) failMatch(new Error('Still waiting for the other player. Reopen the match from Espresso Cash.'));
-    }, inviteLifetime * 1000);
 
     async function offerTo(current) {
       const player = await roomPlayer(room, current.from);
       if (!isCurrent(current)) return;
-      linkBox.hidden = true;
       status(`${player.name} joined. Connecting…`);
       record('Second player joined. Preparing a fresh WebRTC offer.');
       const offer = await createOffer({ id: inviteId, round: current.round });
@@ -238,6 +218,8 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
       const signal = readSignal(data);
       if (!signal) return;
       if (isHost && signal.type === 'ready' && signal.attempt !== negotiation?.attempt) {
+        activeRoom = room;
+        closeOtherRooms(room);
         const current = negotiation = { from, attempt: signal.attempt, round: crypto.randomUUID() };
         void offerTo(current).catch(error => fail(error, current));
       } else if (isHost && signal.type === 'answer' && negotiation?.from === from && negotiation.round === signal.round &&
@@ -251,7 +233,7 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
       }
     };
     if (isHost) {
-      inviteReady();
+      if (!choosing) inviteReady();
       // The newest retained ready message belongs to the most recent guest tab.
       const ready = pending.findLast(message => message.from !== me && readSignal(message.data)?.type === 'ready');
       if (ready) receive(ready);
@@ -267,34 +249,35 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
   }
 
   async function createInvite() {
-    if (isInvitePage || creatingInvite || shareInvitation) return;
+    if (isInvitePage || creatingInvite || activeRoom) return;
     const current = ++generation;
     creatingInvite = true;
-    retry.hidden = true;
-    status(needsConnection ? 'Sign in to Espresso Cash to create your invite.' : 'Preparing your invite…');
+    closeRoom();
     try {
-      const connected = await signIn();
+      const connected = await signIn(false);
       if (current !== generation) return;
       if (!connected) {
-        retry.hidden = false;
-        status('Sign in to Espresso Cash to create your invite.');
+        showInviteAction(inviteSignIn);
         return;
       }
-      status('Preparing your invite…');
-      const invite = await client().invite({
-        open: true,
+      beforeInviteSheet();
+      const outcome = await client().inviteSheet({
         room: crypto.randomUUID(), title: fixedGameTitle, url: location.origin + location.pathname,
         maxPlayers: 2, expiresIn: inviteLifetime
       });
       if (current !== generation) return;
-      if (!invite?.id) throw new Error('Espresso did not return a match room.');
-      validateInviteLink(invite.link);
-      shareInvitation = invite;
-      inviteLink.value = invite.link;
-      linkBox.hidden = false;
-      record('Espresso share link created.');
-      status('Waiting for your friend to join…');
-      await openRoom(invite.id);
+      const ids = [...new Set(outcome.invites.map(invite => invite.id))];
+      if (!ids.length) return;
+      record('Espresso invite sheet closed.');
+      const sent = outcome.status !== 'cancelled';
+      if (sent) inviteReady();
+      startRoomTimer(sent);
+      // Both the open link and an invite to recent players can be accepted.
+      const watched = await Promise.allSettled(ids.map(id => openRoom(id, true)));
+      if (current === generation && watched.every(attempt => attempt.status === 'rejected')) {
+        if (sent) throw watched[0].reason;
+        closeRoom();
+      }
     } catch (error) {
       if (current === generation) failMatch(error);
     } finally {
@@ -302,7 +285,22 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
     }
   }
 
-  retry.onclick = createInvite;
+  inviteAction.onclick = async () => {
+    if (!needsConnection) return createInvite();
+    const current = generation;
+    inviteAction.disabled = true;
+    try {
+      const connected = await signIn();
+      if (current === generation) {
+        inviteAction.textContent = connected ? 'Invite' : 'Sign in & create link';
+        status(connected ? '' : inviteSignIn);
+      }
+    } catch (error) {
+      if (current === generation) status(error?.code === 'cancelled' ? inviteSignIn : explain(error));
+    } finally {
+      if (current === generation) inviteAction.disabled = false;
+    }
+  };
   async function joinMatch(interactive) {
     if (!isInvitePage || legacyInvite || join.disabled) return;
     const current = ++generation;
@@ -330,6 +328,7 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
       }
       record('Checking access to the Espresso room.');
       status('Finding your match…');
+      startRoomTimer(true);
       await openRoom(inviteId);
     } catch (error) {
       if (current === generation) failMatch(error);
@@ -343,6 +342,7 @@ export function setupEspresso({ record, onConnection, createOffer, inviteReady, 
   return {
     get isInvitePage() { return isInvitePage; },
     get isGuest() { return Boolean(guestInvite); },
+    get inviting() { return creatingInvite; },
     leaveInvite() {
       if (!isInvitePage) return;
       isInvitePage = false;

@@ -1,7 +1,7 @@
-import { setupEspresso } from './espresso.js?v=espresso-match-end';
+import { setupEspresso } from './espresso.js?v=espresso-sheets';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
 import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
-import { roster, setupStore } from './store.js?v=store-roster';
+import { roster, setupStore } from './store.js?v=espresso-sheets';
 import { setupPreferences } from './preferences.js?v=match-tips';
 import { gameLogs, pointMetrics } from './game-logs.js?v=arcadefleet';
 
@@ -22,7 +22,6 @@ const fullscreen = byId('fullscreen');
 const tipAmounts = ['0.50', '1', '2', '5'];
 const defaultTip = '1';
 const tipSetting = byId('my-tip');
-const unlocks = roster.filter(player => player.paid).map(player => player.name);
 const stick = byId('move-stick');
 const render = makeRenderer(court);
 const audio = courtSound();
@@ -140,7 +139,7 @@ window.addEventListener('keydown', event => {
   const key = movementKeys[event.code] || event.code;
   if (event.altKey || event.ctrlKey || event.metaKey ||
     event.target.closest?.('dialog, input, textarea, [contenteditable]') ||
-    !bindings.has(key) || mode !== 'playing' || result) return;
+    !bindings.has(key) || mode !== 'playing' || result || espressoLobby.inviting) return;
   event.preventDefault();
   useControls('keyboard');
   press(key);
@@ -203,8 +202,8 @@ function openPanel(dialog, modal = true) {
 byId('open-menu').onclick = () => openPanel(menuDialog);
 inviteButton.onclick = () => {
   if (result?.online && mode === 'playing') espressoLobby.reset();
-  openPanel(inviteDialog);
-  if (!espressoLobby.isInvitePage) void espressoLobby.createInvite();
+  if (espressoLobby.isInvitePage) openPanel(inviteDialog);
+  else void espressoLobby.createInvite();
 };
 byId('view-results').onclick = () => openPanel(resultsDialog, !result?.espressoSheet);
 
@@ -388,9 +387,7 @@ async function showEspressoResult(matchResult, room, score, tip) {
     espresso = espressoLobby.client();
     const outcome = await espresso.matchEnd({
       inviteId: room.id,
-      title: `Rematch ${matchResult.opponent}`,
       score,
-      unlocks,
       tip
     });
     if (outcome !== 'tipped' || !tip) return;
@@ -655,7 +652,7 @@ function pointLabel(points, against) {
 function frame(now) {
   if (!nextFrame || now - nextFrame > 100) nextFrame = now;
   const playing = mode === 'playing';
-  const paused = !peer && (result || menuDialog.open || inviteDialog.open || storeDialog.open);
+  const paused = !peer && (result || menuDialog.open || inviteDialog.open || storeDialog.open || espressoLobby.inviting);
   while (nextFrame <= now) {
     if (playing && !paused) simulate();
     nextFrame += 1000 / 60;
@@ -679,6 +676,11 @@ function frame(now) {
 }
 const espressoLobby = setupEspresso({
   record: recordConnection,
+  showInvitePanel: () => openPanel(inviteDialog),
+  beforeInviteSheet() {
+    clearControls();
+    for (const dialog of game.querySelectorAll('dialog[open]')) dialog.close();
+  },
   onConnection(sdk, connection, refresh) {
     preferences.connect(sdk, connection?.walletAddress || connection?.connectionId, refresh);
   },

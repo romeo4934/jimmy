@@ -19,7 +19,7 @@
     if (!accepted) document.documentElement.dataset.playLocked = '';
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=espresso-match-end">
+<link rel="stylesheet" href="./style.css?v=espresso-sheets">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -61,14 +61,7 @@
 
 <dialog id="invite-dialog" class="arcade-dialog" aria-labelledby="invite-title">
 <div class="dialog-heading"><h2 id="invite-title">Play with a friend</h2><form method="dialog"><button type="submit" aria-label="Close invite">×</button></form></div>
-<div id="espresso-link-box" hidden>
-  <div class="invite-link-row">
-    <input id="espresso-invite-link" type="text" aria-label="Invite link" readonly>
-    <button id="espresso-copy" class="secondary" type="button">Copy</button>
-  </div>
-  <button id="espresso-share" type="button">Share invite</button>
-</div>
-<button id="espresso-retry" type="button" hidden>Try again</button>
+<button id="espresso-invite-action" type="button" hidden>Invite</button>
 <button id="espresso-join" type="button" hidden>Join match</button>
 <p id="espresso-status" role="status"></p>
 <button id="reset" class="secondary" type="button" hidden>Back to court</button>
@@ -126,7 +119,7 @@
     document.documentElement.dataset.espressoTicket = 'present';
   }
 </script>
-<script defer src="https://connect.espressocash.com/sdk.js?v=espresso-match-end"></script>
-<script type="module" src="./app.js?v=espresso-match-end"></script>
+<script defer src="https://connect.espressocash.com/sdk.js?v=espresso-sheets"></script>
+<script type="module" src="./app.js?v=espresso-sheets"></script>
 </body>
 </html>

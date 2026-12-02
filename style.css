@@ -236,10 +236,7 @@ button.secondary:hover { background: #31554b; }
 .dialog-heading h2 { min-width: 0; margin: 0; font-size: clamp(1.4rem, 5vmin, 2rem); line-height: 1.05; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .dialog-heading button { width: 38px; height: 38px; padding: 0; color: var(--cream); background: #22433d; font-size: 1.5rem; line-height: 1; }
 .dialog-heading button:hover { background: #31554b; }
-.arcade-dialog > button, #espresso-share { width: 100%; margin: .28rem 0; }
-.invite-link-row { display: flex; gap: .5rem; margin: .45rem 0; }
-.arcade-dialog .invite-link-row input[type="text"] { min-width: 0; margin: 0; }
-.invite-link-row button { flex: none; }
+.arcade-dialog > button { width: 100%; margin: .28rem 0; }
 .arcade-dialog p { margin: .6rem 0; color: var(--muted); font-size: .86rem; line-height: 1.45; overflow-wrap: anywhere; }
 .arcade-dialog p:empty { display: none; }
 .arcade-dialog label { display: block; margin: .5rem 0; font-size: .85rem; font-weight: 650; }
@@ -310,7 +307,7 @@ button.secondary:hover { background: #31554b; }
 .store-roster button { width: 100%; padding: .4rem; }
 @media (min-width: 550px) { .store-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .arcade-dialog .final-score { margin: .45rem 0 .9rem; color: var(--lime); font: 800 clamp(1.1rem, 4vmin, 1.55rem)/1.25 ui-monospace, monospace; }
-#match-results[open]:not(:modal) { position: fixed; inset: 0; height: fit-content; z-index: 4; }
+.arcade-dialog[open]:not(:modal) { position: fixed; inset: 0; height: fit-content; z-index: 4; }
 
 .play-entry { display: none; }
 [data-play-locked] #play-app { display: none; }
