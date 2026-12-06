@@ -1,7 +1,7 @@
-import { setupEspresso } from './espresso.js?v=espresso-sheets';
+import { setupEspresso } from './espresso.js?v=arcadefleet-store';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
 import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
-import { roster, setupStore } from './store.js?v=espresso-sheets';
+import { roster, setupStore } from './store.js?v=arcadefleet-store';
 import { setupPreferences } from './preferences.js?v=match-tips';
 import { gameLogs, pointMetrics } from './game-logs.js?v=arcadefleet';
 
@@ -736,13 +736,36 @@ const espressoLobby = setupEspresso({
   }
 });
 
-function openGame() {
+const storeReturnKey = 'baseline-store-return-v1';
+
+function clearStoreReturn() {
+  try { sessionStorage.removeItem(storeReturnKey); }
+  catch { /* Checkout still works with a new court when storage is disabled. */ }
+}
+
+function saveStoreReturn(item) {
+  try { sessionStorage.setItem(storeReturnKey, JSON.stringify({ item, match: result ? null : match })); }
+  catch { /* The ArcadeFleet receipt is still recoverable with the same account. */ }
+}
+
+let storeReturn;
+try { storeReturn = JSON.parse(sessionStorage.getItem(storeReturnKey)); }
+catch { /* Start on a fresh court if the stored match could not be read. */ }
+clearStoreReturn();
+
+function openGame(savedMatch) {
   delete document.documentElement.dataset.playLocked;
   lobby();
   if (espressoLobby.isInvitePage) {
     openPanel(inviteDialog);
     void espressoLobby.joinAccepted();
-  } else enter('', false);
+  } else {
+    enter('', false, Boolean(savedMatch?.drill));
+    if (savedMatch) {
+      match = savedMatch;
+      seenEvent = match.lastEvent?.id ?? 0;
+    }
+  }
 }
 
 entryPlay.onclick = () => {
@@ -757,13 +780,18 @@ entryPlay.onclick = () => {
 if (playLocked()) {
   lobby();
   showEntry();
-} else openGame();
+} else openGame(storeReturn?.match);
 setupStore({
   client: espressoLobby.client,
   signIn: espressoLobby.signIn,
   preferences,
   openPanel,
   drawPreview: drawPlayerPreview,
+  canCheckout: () => !playLocked() && mode === 'playing' && !peer && !espressoLobby.isInvitePage && !espressoLobby.inviting,
+  openOnReturn: Boolean(storeReturn && !playLocked() && !espressoLobby.isInvitePage),
+  returnItem: storeReturn?.item,
+  saveReturn: saveStoreReturn,
+  clearReturn: clearStoreReturn,
   setPlayer(player) { ownPlayer = player; }
 });
 requestAnimationFrame(frame);

@@ -1,4 +1,4 @@
-import { allowedPlayer, roster } from './store.js?v=store-roster';
+import { roster } from './store.js?v=arcadefleet-store';
 
 const byId = id => document.getElementById(id);
 const fixedGameTitle = 'Tennis at Baseline Club';
@@ -43,10 +43,11 @@ async function sendSignal(room, signal, to) {
 async function roomPlayer(room, sender, selected) {
   const players = await room.players();
   const player = players.find(entry => entry.euid === sender);
-  if (player?.guest) return { name: 'Guest', appearance: allowedPlayer(selected, [], roster[1]) };
+  // The store verifies the local entitlement. In a room the selected kit is cosmetic.
+  const appearance = roster.find(entry => entry.id === selected) ?? roster[1];
+  if (player?.guest) return { name: 'Guest', appearance };
   const name = typeof player?.name === 'string' && player.name.trim() ? player.name.trim().slice(0, 64) : 'Friend';
-  const items = Array.isArray(player?.items) ? player.items : [];
-  return { name, euid: player?.euid, appearance: allowedPlayer(selected, items, roster[1]) };
+  return { name, euid: player?.euid, appearance };
 }
 
 export function setupEspresso({ record, onConnection, showInvitePanel, beforeInviteSheet, createOffer, inviteReady, takeOffer, applyAnswer, cancelPeer, selectedPlayer }) {
