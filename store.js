@@ -28,7 +28,7 @@ async function lookupPurchases(arcade, username) {
 }
 
 export function setupStore({
-  client, signIn, preferences, openPanel, drawPreview, setPlayer, canCheckout,
+  preferences, openPanel, drawPreview, setPlayer, canCheckout,
   openOnReturn, returnItem, saveReturn, clearReturn
 }) {
   const byId = id => document.getElementById(id);
@@ -36,15 +36,13 @@ export function setupStore({
   const account = byId('store-account');
   const connect = byId('store-connect');
   const refreshButton = byId('store-refresh');
-  const restore = byId('store-restore');
   const status = byId('store-status');
   const arcade = window.Arcadefleet;
   let busy = false;
   let checkFailed = false;
   let username = '';
   let purchases = new Map();
-  let legacyOwned = new Set();
-  const unlocked = player => !player.paid || legacyOwned.has(player.id) || purchases.get(player.id)?.status === 'paid';
+  const unlocked = player => !player.paid || purchases.get(player.id)?.status === 'paid';
   const pending = purchase => purchase?.status && purchase.status !== 'paid';
   const cards = roster.map(player => {
     const card = document.createElement('article');
@@ -85,21 +83,12 @@ export function setupStore({
     connect.disabled = busy || !checkoutAllowed;
     refreshButton.hidden = !arcade || !(checkFailed || Array.from(purchases.values()).some(pending));
     refreshButton.disabled = busy;
-    restore.disabled = busy;
   }
 
   async function readArcadePurchases() {
     const player = await arcade?.player();
-    username = typeof player?.username === 'string' ? player.username.trim() : '';
+    username = !player?.guest && typeof player?.username === 'string' ? player.username.trim() : '';
     purchases = username ? await lookupPurchases(arcade, username) : new Map();
-  }
-
-  async function readLegacyPurchases() {
-    const espresso = client();
-    if (!await espresso.isConnected()) return new Set();
-    const receipts = await espresso.purchases();
-    return new Set(receipts.filter(receipt => Number(receipt.amount) >= Number(price) * 1_000_000)
-      .map(receipt => receipt.item));
   }
 
   async function refresh() {
@@ -107,10 +96,12 @@ export function setupStore({
     busy = true;
     update();
     status.textContent = 'Checking your purchases…';
-    const [current, legacy] = await Promise.allSettled([readArcadePurchases(), readLegacyPurchases()]);
-    legacyOwned = legacy.status === 'fulfilled' ? legacy.value : new Set();
-    checkFailed = current.status === 'rejected' || legacy.status === 'rejected';
-    if (current.status === 'rejected') purchases = new Map();
+    checkFailed = false;
+    try { await readArcadePurchases(); }
+    catch {
+      purchases = new Map();
+      checkFailed = true;
+    }
     if (!arcade) status.textContent = 'The ArcadeFleet store is unavailable. Try reloading.';
     else if (!canCheckout()) status.textContent = 'Return to the solo court to sign in or buy a player.';
     else if (returnItem && purchases.get(returnItem)?.status === 'paid') {
@@ -127,23 +118,6 @@ export function setupStore({
     busy = false;
     update();
   }
-
-  restore.onclick = async () => {
-    if (busy) return;
-    busy = true;
-    update();
-    status.textContent = 'Connect to Espresso Cash to restore earlier purchases.';
-    try {
-      if (!await signIn(true)) return;
-      legacyOwned = await readLegacyPurchases();
-      status.textContent = legacyOwned.size ? 'Your earlier purchases are restored.' : 'No earlier player purchases found.';
-    } catch {
-      status.textContent = 'Couldn’t restore your earlier purchases. Try again.';
-    } finally {
-      busy = false;
-      update();
-    }
-  };
 
   async function activate(player) {
     if (unlocked(player)) {

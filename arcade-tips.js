@@ -1,23 +1,10 @@
 const tipReturnKey = 'baseline-arcade-tip-v1';
 const username = value => typeof value === 'string' ? value.trim().replace(/^@/, '').toLowerCase() : '';
 
-export async function arcadeTipRecipient(localName, opponentName) {
-  const arcade = window.Arcadefleet;
-  const local = username(localName);
-  const opponent = username(opponentName);
-  if (!local || !opponent || local === opponent || typeof arcade?.tip !== 'function' ||
-      typeof arcade.recentPlayers !== 'function') return;
-  const account = await arcade.player();
-  if (username(account?.username) !== local) return;
-  const recent = await arcade.recentPlayers();
-  const to = recent.find(player => username(player) === opponent);
-  if (to) return { account: local, to };
-}
-
 export function readTipReturn() {
   try {
     const checkout = JSON.parse(sessionStorage.getItem(tipReturnKey));
-    if (checkout?.ref && checkout.account && checkout.room?.id && checkout.tip?.to) return checkout;
+    if (checkout?.ref && checkout.account && /^r[0-9a-f]{16}$/.test(checkout.room?.id) && checkout.tip?.name) return checkout;
     return null;
   }
   catch { return null; }
@@ -37,6 +24,6 @@ export function forgetTip(checkout) {
 export async function returnedTipStatus(checkout) {
   const arcade = window.Arcadefleet;
   const account = await arcade?.player();
-  if (username(account?.username) !== checkout.account) return;
+  if (!account || account.guest || username(account.username) !== username(checkout.account)) return;
   return (await arcade.payment(checkout.ref))?.status;
 }

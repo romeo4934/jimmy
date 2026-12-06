@@ -1,10 +1,10 @@
-import { setupEspresso } from './espresso.js?v=arcadefleet-tips';
+import { setupRooms } from './rooms.js';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
 import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
-import { roster, setupStore } from './store.js?v=arcadefleet-store';
-import { setupPreferences } from './preferences.js?v=match-tips';
+import { roster, setupStore } from './store.js?v=arcadefleet-rooms';
+import { setupPreferences } from './preferences.js?v=arcadefleet-rooms';
 import { gameLogs, pointMetrics } from './game-logs.js?v=arcadefleet';
-import { arcadeTipRecipient, forgetTip, readTipReturn, rememberTip, returnedTipStatus } from './arcade-tips.js';
+import { forgetTip, readTipReturn, rememberTip, returnedTipStatus } from './arcade-tips.js?v=arcadefleet-rooms';
 
 import { connectionLog, courtSound, playLog } from './feedback.js?v=rooms-diagnostics';
 
@@ -50,11 +50,8 @@ let match = newMatch();
 let view = 0;
 let peer;
 let matchRoom;
-let peerAttempt = 0;
 let peerTimer;
 let opponentName = 'Friend';
-let opponentId;
-let opponentUsername;
 let ownPlayer = roster[0];
 let opponentPlayer = roster[1];
 let channel;
@@ -70,7 +67,6 @@ let inputMethod = 'unknown';
 let measuredMatch;
 let matchNumber = 0;
 let result;
-let tipInbox;
 for (const amount of tipAmounts) tipSetting.add(new Option(`$${amount}`, amount));
 preferences.onChange('tip', value => {
   tipSetting.value = value ?? defaultTip;
@@ -142,7 +138,7 @@ window.addEventListener('keydown', event => {
   const key = movementKeys[event.code] || event.code;
   if (event.altKey || event.ctrlKey || event.metaKey ||
     event.target.closest?.('dialog, input, textarea, [contenteditable]') ||
-    !bindings.has(key) || mode !== 'playing' || result || espressoLobby.inviting) return;
+    !bindings.has(key) || mode !== 'playing' || result || rooms.inviting) return;
   event.preventDefault();
   useControls('keyboard');
   press(key);
@@ -194,21 +190,16 @@ function clearControls() {
   resetDrag();
 }
 
-function openPanel(dialog, modal = true) {
+function openPanel(dialog) {
   if (dialog.open) return;
   clearControls();
   for (const other of game.querySelectorAll('dialog[open]')) other.close();
-  if (modal) dialog.showModal();
-  else dialog.show();
+  dialog.showModal();
 }
 
 byId('open-menu').onclick = () => openPanel(menuDialog);
-inviteButton.onclick = () => {
-  if (result?.online && mode === 'playing') espressoLobby.reset();
-  if (espressoLobby.isInvitePage) openPanel(inviteDialog);
-  else void espressoLobby.createInvite();
-};
-byId('view-results').onclick = () => openPanel(resultsDialog, !result?.espressoSheet);
+inviteButton.onclick = () => void rooms.openInvite();
+byId('view-results').onclick = () => openPanel(resultsDialog);
 
 stick.addEventListener('pointerdown', event => {
   if (mode !== 'playing' || result || drag || event.button !== 0) return;
@@ -278,7 +269,6 @@ document.querySelectorAll('[data-key]').forEach(button => {
 });
 
 function closePeer() {
-  peerAttempt++;
   clearTimeout(peerTimer);
   const previous = peer;
   peer = undefined;
@@ -288,8 +278,6 @@ function closePeer() {
 }
 
 function clearResult() {
-  tipInbox?.close();
-  tipInbox = undefined;
   result = undefined;
   byId('tip-status').textContent = '';
   tipButton.hidden = true;
@@ -307,17 +295,14 @@ function lobby(message, endReason = 'lobby') {
   game.classList.remove('in-match');
   courtMode.textContent = 'Ready';
   opponentName = 'Friend';
-  opponentId = undefined;
-  opponentUsername = undefined;
   opponentPlayer = roster[1];
   view = 0;
   match = newMatch();
   remoteShot = null;
   sentInput = undefined;
   remote = neutral();
-  espressoLobby.reset();
+  rooms.stop();
   inviteButton.hidden = false;
-  byId('reset').hidden = !espressoLobby.isInvitePage;
   practiceButton.textContent = 'Play vs CPU';
   byId('score').hidden = true;
   byId('drill-progress').hidden = true;
@@ -363,7 +348,6 @@ function showSession(message) {
   byId('score').hidden = true;
   byId('drill-progress').hidden = true;
   byId('status').textContent = message;
-  byId('reset').hidden = false;
 }
 
 function showTipNotice(matchResult, text) {
@@ -372,64 +356,18 @@ function showTipNotice(matchResult, text) {
   if (!resultsDialog.open) byId('status').textContent = text;
 }
 
-function listenForTip(matchResult) {
-  const { id, round } = matchResult.tipRoom;
-  const inbox = tipInbox = espressoLobby.client().room(id);
-  inbox.onMessage(({ from, data }) => {
-    if (tipInbox !== inbox || result !== matchResult || from !== matchResult.opponentId) return;
-    let message;
-    try { message = JSON.parse(data); } catch { return; }
-    if (message?.type !== 'tipped' || message.round !== round || !tipAmounts.includes(message.amount)) return;
-    // A room message is a courtesy notice. Espresso confirms the transfer in the recipient's app.
-    inbox.close();
-    tipInbox = undefined;
-    showTipNotice(matchResult, `${matchResult.opponent} tipped you $${message.amount} 🎉`);
-  });
-}
-
-async function showEspressoResult(matchResult, room, score, tip) {
-  try {
-    const outcome = await espressoLobby.client().matchEnd({
-      inviteId: room.id,
-      score,
-      tip
-    });
-    if (outcome !== 'tipped' || !tip) return;
-  } catch (error) {
-    recordConnection('Espresso couldn’t complete its match-end sheet.', error);
-    showTipNotice(matchResult, 'Espresso couldn’t complete this action. Check the app for its status.');
-    return;
-  }
-  showTipNotice(matchResult, tipSent(tip));
-  await notifyTip(room, tip);
-}
-
 const tipSent = tip => `You tipped ${tip.name} $${tip.amount} 🤝`;
 const tipFailed = status => status === 'declined' || status === 'failed';
 
 async function notifyTip(room, tip) {
   try {
-    await espressoLobby.client().room(room.id).send(JSON.stringify({
-      type: 'tipped', amount: tip.amount, round: room.round
-    }), { to: tip.to });
+    await window.Arcadefleet.room(room.id).send({ type: 'tipped', amount: tip.amount, round: room.round });
   } catch (error) {
     recordConnection('Couldn’t send the in-game tip notice.', error);
   }
 }
 
-async function showMatchTip(matchResult, room, score, tip) {
-  let recipient;
-  try { recipient = await arcadeTipRecipient(room.localUsername, opponentUsername); }
-  catch (error) { recordConnection('ArcadeFleet tip eligibility unavailable.', error); }
-  if (result !== matchResult || !resultsDialog.open) return;
-  if (!recipient) {
-    matchResult.espressoSheet = true;
-    resultsDialog.close();
-    openPanel(resultsDialog, false);
-    await showEspressoResult(matchResult, room, score, tip);
-    return;
-  }
-
+function showMatchTip(matchResult, room, tip) {
   let attempt = 1;
   tipButton.textContent = `Tip ${tip.name} $${tip.amount}`;
   tipButton.disabled = false;
@@ -437,13 +375,13 @@ async function showMatchTip(matchResult, room, score, tip) {
   tipButton.onclick = async () => {
     if (result !== matchResult || tipButton.disabled) return;
     const ref = `tennis-tip-${room.round}-${attempt}`;
-    const checkout = { room, tip, account: recipient.account, ref };
+    const checkout = { room, tip, account: room.localUsername, ref };
     rememberTip(checkout);
     tipButton.disabled = true;
     showTipNotice(matchResult, 'Confirm in ArcadeFleet, then approve in Espresso Cash.');
     let status;
     try {
-      status = await window.Arcadefleet.tip({ to: recipient.to, amount: tip.amount, note: 'Good match!', ref });
+      status = await window.Arcadefleet.tip({ to: tip.name, amount: tip.amount, note: 'Good match!', ref });
     } catch (error) {
       recordConnection('ArcadeFleet couldn’t confirm the tip.', error);
     }
@@ -481,13 +419,13 @@ function showResult(entry) {
   const drill = entry.type === 'drill';
   if (result || (drill ? entry.drillComplete !== true : ![0, 1].includes(match.winner))) return;
   const opponent = peer ? opponentName : 'CPU';
-  const guest = matchRoom && espressoLobby.isGuest;
+  const room = matchRoom;
+  const guest = Boolean(room && !room.localUsername.startsWith('@'));
   const won = !drill && match.winner === view;
-  const tipRoom = !drill && !guest && opponentId ? matchRoom : undefined;
   const amount = preferences.get('tip') ?? defaultTip;
-  const tip = tipRoom && !won && tipAmounts.includes(amount) ? { to: opponentId, name: opponent, amount } : null;
-  const espressoSheet = Boolean(guest);
-  const matchResult = result = { drill, online: Boolean(peer), opponent, opponentId, tipRoom, espressoSheet };
+  const eligible = room && !guest && room.opponent.startsWith('@') && room.opponent !== room.localUsername;
+  const tip = eligible && !won && tipAmounts.includes(amount) ? { name: room.opponent, amount } : null;
+  const matchResult = result = { drill, online: Boolean(room), room, won };
   const score = drill ? `${match.drill.hits} / ${entry.attempt} returns` :
     `You ${match.games[view]}–${match.games[1 - view]} ${opponent}`;
   clearControls();
@@ -495,18 +433,13 @@ function showResult(entry) {
   byId('status').textContent = '';
   byId('results-title').textContent = drill ? 'Drill complete' : won ? 'You win!' : `${opponent} wins`;
   byId('final-score').textContent = score;
-  byId('results-next').textContent = drill ? 'Try again' : result.online ? 'Back to court' : 'Play again';
+  byId('results-next').textContent = drill ? 'Try again' : room ? 'Rematch' : 'Play again';
+  byId('results-next').disabled = false;
+  byId('results-exit').hidden = !room;
+  byId('results-get-app').hidden = !guest;
   byId('view-results').hidden = false;
-  inviteButton.hidden = result.online && espressoLobby.isInvitePage;
-  if (won && tipRoom) listenForTip(matchResult);
-  if (espressoSheet) {
-    // Espresso adds its sheet to the page. A native modal would block it.
-    openPanel(resultsDialog, false);
-    void showEspressoResult(matchResult, matchRoom, score, null);
-  } else if (tip) {
-    openPanel(resultsDialog);
-    void showMatchTip(matchResult, tipRoom, score, tip);
-  } else if (!game.querySelector('dialog[open]')) openPanel(resultsDialog);
+  if (tip) showMatchTip(matchResult, room, tip);
+  if (!game.querySelector('dialog[open]')) openPanel(resultsDialog);
 }
 
 async function gather(connection, description) {
@@ -556,22 +489,28 @@ function receive(data) {
 function attach(connection, dataChannel, room) {
   if (peer !== connection) { dataChannel.close(); return; }
   channel = dataChannel;
-  dataChannel.onopen = () => {
-    if (peer !== connection) return;
+  const opened = () => {
+    if (peer !== connection || matchRoom === room) return;
     clearTimeout(peerTimer);
     recordConnection('WebRTC data channel opened. Match started.');
     matchRoom = room;
-    espressoLobby.matchStarted();
+    rooms.matchStarted(room.round);
     inviteDialog.close();
     enter('');
   };
+  dataChannel.onopen = opened;
   dataChannel.onmessage = event => { if (peer === connection) receive(event.data); };
   dataChannel.onclose = () => {
     if (peer !== connection) return;
     recordConnection('WebRTC data channel closed.');
     if (result?.online) { closePeer(); return; }
-    lobby('The other player disconnected. Start a new match to reconnect.', 'disconnected');
+    finishMeasuredMatch('disconnected');
+    closePeer();
+    showSession('');
+    courtMode.textContent = 'Reconnecting…';
+    rooms.connectionLost();
   };
+  if (dataChannel.readyState === 'open') opened();
 }
 
 const directConnectionFailed = 'The browsers couldn’t connect. Try a new invite or another network.';
@@ -581,16 +520,14 @@ function waitForPeer(connection) {
   peerTimer = setTimeout(() => {
     if (peer !== connection) return;
     recordConnection('WebRTC timed out after exchanging the offer and answer.');
-    lobby(directConnectionFailed);
+    rooms.connectionFailed(directConnectionFailed);
   }, 30_000);
 }
 
-async function createPeer(index) {
+function createPeer(index) {
   closePeer();
-  const attempt = peerAttempt;
   mode = 'connecting';
-  const iceServers = await espressoLobby.client().iceServers();
-  if (attempt !== peerAttempt) throw new Error('Match cancelled.');
+  const iceServers = window.Arcadefleet.iceServers();
   view = index;
   const connection = new RTCPeerConnection({ iceServers });
   peer = connection;
@@ -602,7 +539,7 @@ async function createPeer(index) {
     recordConnection(`WebRTC: ${connection.connectionState}.`);
     if (connection.connectionState === 'failed') {
       if (result?.online) { closePeer(); return; }
-      lobby(directConnectionFailed, 'disconnected');
+      rooms.connectionFailed(directConnectionFailed);
     }
   };
   return connection;
@@ -611,7 +548,7 @@ async function createPeer(index) {
 function playPractice(drill = false) {
   menuDialog.close();
   inviteDialog.close();
-  espressoLobby.leaveInvite();
+  rooms.leave();
   lobby('', 'restarted');
   if (drill && soundEnabled.checked) audio.unlock();
   enter(drill ? 'Read the bounce, hold Drive, then release near contact.' : '', true, drill);
@@ -619,10 +556,11 @@ function playPractice(drill = false) {
 
 practiceButton.onclick = () => playPractice();
 byId('drill').onclick = () => playPractice(true);
-byId('results-next').onclick = async () => {
+async function afterMatch(rematch) {
   const finished = result;
   if (!finished || game.inert) return;
-  if (!finished.drill && typeof window.brij?.ad === 'function') {
+  if (!finished.drill && !finished.sponsorShown && typeof window.brij?.ad === 'function') {
+    finished.sponsorShown = true;
     // The sponsor card lives outside the court and must be able to receive input.
     resultsDialog.close();
     game.inert = true;
@@ -630,8 +568,26 @@ byId('results-next').onclick = async () => {
     catch (error) { recordConnection('ArcadeFleet sponsor break unavailable.', error); }
     finally { game.inert = false; }
   }
-  if (result === finished) playPractice(finished.drill);
-};
+  if (result !== finished) return;
+  if (!rematch) {
+    playPractice(finished.drill);
+    return;
+  }
+  openPanel(resultsDialog);
+  const next = byId('results-next');
+  next.disabled = true;
+  next.textContent = 'Waiting for friend…';
+  try { await rooms.rematch(finished.room.round); }
+  catch (error) {
+    if (result !== finished) return;
+    next.disabled = false;
+    next.textContent = 'Rematch';
+    showTipNotice(finished, 'Couldn’t request a rematch. Try again or return to the court.');
+    recordConnection('ArcadeFleet rematch request failed.', error);
+  }
+}
+byId('results-next').onclick = () => afterMatch(result?.online);
+byId('results-exit').onclick = () => afterMatch(false);
 byId('export-log').onclick = async () => {
   const report = log.report();
   try {
@@ -740,7 +696,7 @@ function pointLabel(points, against) {
 function frame(now) {
   if (!nextFrame || now - nextFrame > 100) nextFrame = now;
   const playing = mode === 'playing';
-  const paused = !peer && (result || menuDialog.open || inviteDialog.open || storeDialog.open || espressoLobby.inviting);
+  const paused = !peer && (result || menuDialog.open || inviteDialog.open || storeDialog.open || rooms.inviting);
   while (nextFrame <= now) {
     if (playing && !paused) simulate();
     nextFrame += 1000 / 60;
@@ -762,36 +718,38 @@ function frame(now) {
   byId('games').textContent = 'GAMES ' + match.games.join('–');
   requestAnimationFrame(frame);
 }
-const espressoLobby = setupEspresso({
+const rooms = setupRooms({
   record: recordConnection,
   showInvitePanel: () => openPanel(inviteDialog),
-  beforeInviteSheet() {
-    clearControls();
-    for (const dialog of game.querySelectorAll('dialog[open]')) dialog.close();
+  saveSignInReturn: () => saveStoreReturn(undefined, false),
+  onPlayer(player) {
+    const account = player?.username && !player.guest ? 'arcade:' + player.username.toLowerCase() : undefined;
+    preferences.connect(window.Arcadefleet, account);
   },
-  onConnection(sdk, connection, refresh) {
-    preferences.connect(sdk, connection?.walletAddress || connection?.connectionId, refresh);
+  onTip(opponent, data) {
+    if (!result?.won || result.room?.round !== data.round || result.room.opponent !== opponent ||
+        !tipAmounts.includes(data.amount) || result.tipReceived) return;
+    result.tipReceived = true;
+    showTipNotice(result, `${opponent} tipped you $${data.amount} 🎉`);
   },
   selectedPlayer: () => ownPlayer.id,
   async createOffer(room) {
     showSession('Your friend joined.');
-    const connection = await createPeer(0);
+    const connection = createPeer(0);
     attach(connection, connection.createDataChannel('tennis'), room);
     const offer = await gather(connection, await connection.createOffer());
     if (peer !== connection) throw new Error('Match cancelled.');
     return offer;
   },
-  inviteReady() {
+  onWaiting() {
     showSession('');
     courtMode.textContent = 'Waiting for friend';
   },
   async takeOffer(offer, opponent, room, sendAnswer) {
     showSession('');
     opponentName = opponent.name;
-    opponentId = opponent.euid;
-    opponentUsername = opponent.username;
-    opponentPlayer = opponent.appearance;
-    const connection = await createPeer(1);
+    opponentPlayer = roster.find(player => player.id === opponent.player) ?? roster[1];
+    const connection = createPeer(1);
     connection.ondatachannel = event => attach(connection, event.channel, room);
     await connection.setRemoteDescription(offer);
     const answer = await gather(connection, await connection.createAnswer());
@@ -803,14 +761,14 @@ const espressoLobby = setupEspresso({
     const connection = peer;
     if (!connection || view !== 0) throw new Error('Match cancelled.');
     opponentName = opponent.name;
-    opponentId = opponent.euid;
-    opponentUsername = opponent.username;
-    opponentPlayer = opponent.appearance;
+    opponentPlayer = roster.find(player => player.id === opponent.player) ?? roster[1];
     await connection.setRemoteDescription(answer);
     waitForPeer(connection);
   },
-  cancelPeer() {
-    if (!result && (peer || mode !== 'playing')) lobby();
+  onFailure(message) {
+    closePeer();
+    showSession(message);
+    courtMode.textContent = 'Connection interrupted';
   }
 });
 
@@ -821,8 +779,8 @@ function clearStoreReturn() {
   catch { /* Checkout still works with a new court when storage is disabled. */ }
 }
 
-function saveStoreReturn(item) {
-  try { sessionStorage.setItem(storeReturnKey, JSON.stringify({ item, match: result ? null : match })); }
+function saveStoreReturn(item, openStore = true) {
+  try { sessionStorage.setItem(storeReturnKey, JSON.stringify({ item, openStore, match: result ? null : match })); }
   catch { /* The ArcadeFleet receipt is still recoverable with the same account. */ }
 }
 
@@ -834,13 +792,11 @@ clearStoreReturn();
 function openGame(savedMatch) {
   delete document.documentElement.dataset.playLocked;
   const checkout = readTipReturn();
-  const inviteId = new URLSearchParams(location.search).get('espresso_invite');
-  const returningFromTip = checkout?.room?.id && (!espressoLobby.isInvitePage || inviteId === checkout.room.id);
-  if (returningFromTip) espressoLobby.leaveInvite();
+  const returningFromTip = checkout && (!rooms.hasRoom || rooms.id === checkout.room.id);
+  if (returningFromTip) rooms.leave();
   lobby();
-  if (espressoLobby.isInvitePage) {
-    openPanel(inviteDialog);
-    void espressoLobby.joinAccepted();
+  if (rooms.hasRoom) {
+    rooms.start();
   } else {
     enter('', false, Boolean(savedMatch?.drill));
     if (savedMatch) {
@@ -848,6 +804,7 @@ function openGame(savedMatch) {
       seenEvent = match.lastEvent?.id ?? 0;
     }
     if (returningFromTip) void resumeTip(checkout);
+    rooms.resumeInvite();
   }
 }
 
@@ -857,7 +814,7 @@ entryPlay.onclick = () => {
   if (!sharedLog.enabled) return;
   shareGameplay.checked = true;
   openGame();
-  if (!espressoLobby.isInvitePage) court.focus({ preventScroll: true });
+  if (!rooms.hasRoom) court.focus({ preventScroll: true });
 };
 
 if (playLocked()) {
@@ -865,16 +822,15 @@ if (playLocked()) {
   showEntry();
 } else openGame(storeReturn?.match);
 setupStore({
-  client: espressoLobby.client,
-  signIn: espressoLobby.signIn,
   preferences,
   openPanel,
   drawPreview: drawPlayerPreview,
-  canCheckout: () => !playLocked() && mode === 'playing' && !peer && !espressoLobby.isInvitePage && !espressoLobby.inviting,
-  openOnReturn: Boolean(storeReturn && !playLocked() && !espressoLobby.isInvitePage),
+  canCheckout: () => !playLocked() && mode === 'playing' && !peer && !rooms.hasRoom && !rooms.inviting,
+  openOnReturn: Boolean(storeReturn && storeReturn.openStore !== false && !playLocked() && !rooms.hasRoom),
   returnItem: storeReturn?.item,
   saveReturn: saveStoreReturn,
   clearReturn: clearStoreReturn,
   setPlayer(player) { ownPlayer = player; }
 });
+void rooms.refreshPlayer().catch(error => recordConnection('ArcadeFleet sign-in check failed.', error));
 requestAnimationFrame(frame);

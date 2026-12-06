@@ -45,17 +45,17 @@ export function setupPreferences({ validPlayer, validTip, record }) {
     if (session.syncing || (session.loaded && !session.pending.size)) return;
     session.syncing = true;
     void synchronize(session).catch(error => {
-      record('Espresso settings sync paused.', error);
+      record('ArcadeFleet settings sync paused.', error);
     }).finally(() => { session.syncing = false; });
   }
 
   async function synchronize(session) {
     if (!session.loaded) {
-      const saved = await session.sdk.saves();
+      const saved = await Promise.all(keys.map(key => session.sdk.load(fields[key].cloud)));
       if (active !== session) return;
-      for (const key of keys) {
+      for (const [index, key] of keys.entries()) {
         if (session.pending.has(key)) continue;
-        const value = saved?.[fields[key].cloud];
+        const value = saved[index];
         if (valid(key, value)) apply(key, value);
         else if (valid(key, values[key])) session.pending.set(key, values[key]);
       }
@@ -86,13 +86,14 @@ export function setupPreferences({ validPlayer, validTip, record }) {
       persistPending(active);
       sync(active);
     },
-    connect(sdk, account, refresh) {
-      if (!account || typeof sdk?.saves !== 'function' || typeof sdk.save !== 'function') {
+    connect(sdk, account) {
+      if (!account || typeof sdk?.load !== 'function' || typeof sdk.save !== 'function') {
         active = undefined;
         return;
       }
       if (active?.account !== account) {
-        if (owner && owner !== account) keys.forEach(key => apply(key, undefined));
+        // Keep this browser's settings when upgrading from the older account format.
+        if (owner?.startsWith('arcade:') && owner !== account) keys.forEach(key => apply(key, undefined));
         owner = account;
         write(ownerKey, owner);
         const storageKey = `baseline-pending-settings:${account}`;
@@ -106,8 +107,6 @@ export function setupPreferences({ validPlayer, validTip, record }) {
             apply(key, saved[key]);
           }
         }
-      } else if (refresh && !active.syncing) {
-        active.loaded = false;
       }
       sync(active);
     }
