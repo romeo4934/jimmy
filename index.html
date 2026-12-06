@@ -116,6 +116,7 @@
 <div class="dialog-heading"><h2 id="results-title">Match over</h2><form method="dialog"><button type="submit" aria-label="Close results">×</button></form></div>
 <p id="final-score" class="final-score"></p>
 <p id="tip-status" role="status"></p>
+<button id="results-tip" class="secondary" type="button" hidden>Tip winner</button>
 <button id="results-next" type="button">Play again</button>
 </dialog>
 </section>
@@ -127,7 +128,7 @@
 </script>
 <script defer src="https://connect.espressocash.com/sdk.js?v=espresso-sheets"></script>
 <script defer src="https://api.arcadefleet.com/games/brij-log.js"></script>
-<script defer src="https://api.arcadefleet.com/games/arcade.js"></script>
-<script type="module" src="./app.js?v=arcadefleet-store"></script>
+<script defer src="https://api.arcadefleet.com/games/arcade.js?v=players"></script>
+<script type="module" src="./app.js?v=arcadefleet-tips"></script>
 </body>
 </html>

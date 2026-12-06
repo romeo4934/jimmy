@@ -46,8 +46,8 @@ async function roomPlayer(room, sender, selected) {
   // The store verifies the local entitlement. In a room the selected kit is cosmetic.
   const appearance = roster.find(entry => entry.id === selected) ?? roster[1];
   if (player?.guest) return { name: 'Guest', appearance };
-  const name = typeof player?.name === 'string' && player.name.trim() ? player.name.trim().slice(0, 64) : 'Friend';
-  return { name, euid: player?.euid, appearance };
+  const username = typeof player?.name === 'string' ? player.name.trim().slice(0, 64) : '';
+  return { name: username || 'Friend', username, euid: player?.euid, appearance };
 }
 
 export function setupEspresso({ record, onConnection, showInvitePanel, beforeInviteSheet, createOffer, inviteReady, takeOffer, applyAnswer, cancelPeer, selectedPlayer }) {
@@ -171,10 +171,12 @@ export function setupEspresso({ record, onConnection, showInvitePanel, beforeInv
       if (receive) receive(message);
       else pending.push(message);
     });
-    let me, host;
+    let me, host, localUsername;
     try {
       me = await room.me();
-      [host] = await room.players();
+      const players = await room.players();
+      [host] = players;
+      localUsername = players.find(player => player.euid === me && !player.guest)?.name;
       if (!me || !host?.euid || (choosing && me !== host.euid)) {
         throw new Error('Espresso couldn’t find the players in this match.');
       }
@@ -193,7 +195,7 @@ export function setupEspresso({ record, onConnection, showInvitePanel, beforeInv
       if (!isCurrent(current)) return;
       status(`${player.name} joined. Connecting…`);
       record('Second player joined. Preparing a fresh WebRTC offer.');
-      const offer = await createOffer({ id: inviteId, round: current.round });
+      const offer = await createOffer({ id: inviteId, round: current.round, localUsername });
       if (!isCurrent(current)) return;
       await sendSignal(room, { ...offer, attempt: current.attempt, round: current.round, player: selectedPlayer() }, current.from);
     }
@@ -208,7 +210,7 @@ export function setupEspresso({ record, onConnection, showInvitePanel, beforeInv
       if (!isCurrent(current)) return;
       record('Fresh host offer received.');
       status('Connecting to your friend…');
-      await takeOffer({ type: 'offer', sdp: signal.sdp }, player, { id: inviteId, round: current.round }, async answer => {
+      await takeOffer({ type: 'offer', sdp: signal.sdp }, player, { id: inviteId, round: current.round, localUsername }, async answer => {
         if (!isCurrent(current)) return;
         await sendSignal(room, { ...answer, attempt, round: current.round, player: selectedPlayer() }, host.euid);
         if (isCurrent(current)) record('Answer sent to the host.');
