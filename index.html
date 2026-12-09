@@ -102,7 +102,7 @@
 <label><input id="sound-enabled" type="checkbox" checked> Court sounds</label>
 <div id="share-gameplay-settings" hidden>
 <label><input id="share-gameplay" type="checkbox" aria-describedby="share-gameplay-help"> Share anonymous gameplay</label>
-<p id="share-gameplay-help">Turning off sharing ends the current match and returns you to the start screen.</p>
+<p id="share-gameplay-help">Shot timing, rally lengths, and match results are shared with ArcadeFleet using a random browser ID. You can turn sharing off at any time. <a href="https://www.arcadefleet.com/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
 </div>
 </details>
 <details id="connection-log" class="options">
@@ -116,13 +116,8 @@
 <p id="connection-log-status" role="status"></p>
 </details>
 </dialog>
-<dialog id="gameplay-consent" class="arcade-dialog" aria-labelledby="gameplay-consent-title" aria-describedby="entry-sharing">
-<div class="dialog-heading"><h2 id="gameplay-consent-title">Anonymous gameplay</h2><form method="dialog"><button type="submit" aria-label="Back to start">×</button></form></div>
-<p id="entry-sharing">By choosing Accept &amp; play, you agree to share shot timing, rally lengths, and match results with ArcadeFleet using a random browser ID. You can turn off sharing in the menu.</p>
-<button id="accept-gameplay" type="button">Accept &amp; play</button>
-</dialog>
 <script defer src="https://api.arcadefleet.com/games/brij-log.js"></script>
 <script defer src="https://api.arcadefleet.com/games/arcade.js?v=invite-20261209"></script>
-<script type="module" src="./app.js?v=standard-invite"></script>
+<script type="module" src="./app.js?v=direct-play"></script>
 </body>
 </html>

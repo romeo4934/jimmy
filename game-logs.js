@@ -1,23 +1,22 @@
 const host = 'tennis.arcadefleet.com';
 const endpoint = 'https://api.arcadefleet.com/games/logs';
-const consentKey = 'baseline-share-gameplay';
+const sharingKey = 'baseline-share-gameplay';
 const playerKey = 'baseline-gameplay-id';
 const batchSize = 50;
 
 // The public intake used by ArcadeFleet's brij-log.js. Own the queue so opting
 // out drops unsent data and stops lifecycle events as well as gameplay events.
 export function gameLogs(onPageEnd) {
-  const required = location.hostname === host;
   const available = location.origin === `https://${host}`;
-  let consent = false;
+  let enabled = available;
   let session;
   let timer;
 
-  try { consent = available && localStorage.getItem(consentKey) === 'yes'; }
-  catch { /* Sharing can still be enabled for this tab. */ }
+  try { enabled = available && localStorage.getItem(sharingKey) !== 'no'; }
+  catch { /* The player can still change sharing for this tab. */ }
 
   function record(type, data = {}) {
-    if (!consent) return;
+    if (!enabled) return;
     if (!session) {
       let player = crypto.randomUUID();
       try {
@@ -48,12 +47,12 @@ export function gameLogs(onPageEnd) {
   }
 
   function setEnabled(value) {
-    consent = available && value;
-    if (!consent) {
+    enabled = available && value;
+    if (!enabled) {
       clearInterval(timer);
       session = undefined;
     }
-    try { localStorage.setItem(consentKey, consent ? 'yes' : 'no'); }
+    try { localStorage.setItem(sharingKey, enabled ? 'yes' : 'no'); }
     catch { /* Keep the setting for this tab. */ }
   }
 
@@ -68,7 +67,7 @@ export function gameLogs(onPageEnd) {
     flush(true);
   });
 
-  return { required, available, get enabled() { return consent; }, record, setEnabled };
+  return { available, get enabled() { return enabled; }, record, setEnabled };
 }
 
 const numberFields = (source, keys) => Object.fromEntries(keys.flatMap(key => {

@@ -3,7 +3,7 @@ import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.j
 import { drawPlayerPreview, makeRenderer } from './render.js?v=phone-start';
 import { roster, setupStore } from './store.js?v=arcadefleet-rooms';
 import { setupPreferences } from './preferences.js?v=arcadefleet-rooms';
-import { gameLogs, pointMetrics } from './game-logs.js?v=arcadefleet';
+import { gameLogs, pointMetrics } from './game-logs.js?v=direct-play';
 import { forgetTip, readTipReturn, rememberTip, returnedTipStatus } from './arcade-tips.js?v=arcadefleet-rooms';
 
 import { connectionLog, courtSound, playLog } from './feedback.js?v=rooms-diagnostics';
@@ -22,7 +22,6 @@ const inviteButton = byId('open-invite');
 const entryInvite = byId('entry-invite');
 const inviteReturnKey = 'baseline-standard-invite';
 const practiceButton = byId('practice');
-const consentDialog = byId('gameplay-consent');
 const menuSignIn = byId('menu-signin');
 const portraitTouch = matchMedia('(orientation: portrait) and (any-pointer: coarse)');
 const tipAmounts = ['0.50', '1', '2', '5'];
@@ -80,16 +79,13 @@ preferences.onChange('tip', value => {
 });
 tipSetting.onchange = () => preferences.set('tip', tipSetting.value);
 const sharedLog = gameLogs(() => finishMeasuredMatch('closed'));
-const playLocked = () => sharedLog.required && !sharedLog.enabled;
 const shareGameplay = byId('share-gameplay');
 const entryPlay = byId('entry-play');
 byId('share-gameplay-settings').hidden = !sharedLog.available;
 shareGameplay.checked = sharedLog.enabled;
 shareGameplay.addEventListener('change', () => {
   sharedLog.setEnabled(shareGameplay.checked);
-  if (sharedLog.enabled) return;
-  measuredMatch = undefined;
-  returnToStart();
+  if (!sharedLog.enabled) measuredMatch = undefined;
 });
 
 function showCourt() {
@@ -129,21 +125,6 @@ function returnToStart() {
   byId('menu-home').hidden = true;
   practiceButton.hidden = true;
   entryPlay.focus({ preventScroll: true });
-}
-
-function withPlayAccess(start) {
-  if (!playLocked()) {
-    start();
-    return;
-  }
-  byId('accept-gameplay').onclick = () => {
-    sharedLog.setEnabled(true);
-    if (!sharedLog.enabled) return;
-    shareGameplay.checked = true;
-    consentDialog.close();
-    start();
-  };
-  openPanel(consentDialog);
 }
 
 function startMeasuredMatch() {
@@ -457,7 +438,6 @@ function lobby(message, endReason = 'lobby') {
 }
 
 function enter(message, focus = true, drill = false) {
-  if (playLocked()) return;
   finishMeasuredMatch('restarted');
   clearResult();
   clearControls();
@@ -716,7 +696,7 @@ function playPractice(drill = false) {
 }
 
 practiceButton.onclick = () => playPractice();
-byId('drill').onclick = () => withPlayAccess(() => playPractice(true));
+byId('drill').onclick = () => playPractice(true);
 async function afterMatch(rematch) {
   const finished = result;
   if (!finished || game.inert) return;
@@ -975,15 +955,15 @@ function openGame(savedMatch, waitingRoom) {
   }
 }
 
-entryPlay.onclick = () => withPlayAccess(() => {
+entryPlay.onclick = () => {
   openGame();
   requestCourtFullscreen();
   if (!rooms.hasRoom) court.focus({ preventScroll: true });
-});
-entryInvite.onclick = () => withPlayAccess(() => {
+};
+entryInvite.onclick = () => {
   if (rooms.hasRoom) openGame();
   else void openStandardInvite();
-});
+};
 
 let inviteReturn;
 const lastRoom = window.Arcadefleet?.currentRoom?.() ?? null;
@@ -996,18 +976,14 @@ try {
 clearInviteReturn();
 const waitingRoom = inviteReturn && lastRoom !== inviteReturn.previousRoom ? lastRoom : null;
 
-if (rooms.hasRoom || waitingRoom || storeReturn || readTipReturn() || inviteReturn) {
-  withPlayAccess(() => {
-    const savedMatch = storeReturn?.match ?? inviteReturn?.match;
-    if (rooms.hasRoom || waitingRoom || storeReturn || readTipReturn() || savedMatch) openGame(savedMatch, waitingRoom);
-    if (inviteReturn && !rooms.hasRoom && !waitingRoom) void openStandardInvite();
-  });
-}
+const savedMatch = storeReturn?.match ?? inviteReturn?.match;
+if (rooms.hasRoom || waitingRoom || storeReturn || readTipReturn() || savedMatch) openGame(savedMatch, waitingRoom);
+if (inviteReturn && !rooms.hasRoom && !waitingRoom) void openStandardInvite();
 setupStore({
   preferences,
   openPanel,
   drawPreview: drawPlayerPreview,
-  canCheckout: () => !playLocked() && mode === 'playing' && !peer && !rooms.hasRoom && !inviteOpening,
+  canCheckout: () => mode === 'playing' && !peer && !rooms.hasRoom && !inviteOpening,
   openOnReturn: Boolean(storeReturn && storeReturn.openStore !== false && !playApp.hidden && !rooms.hasRoom),
   returnItem: storeReturn?.item,
   saveReturn: saveStoreReturn,
