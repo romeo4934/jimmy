@@ -97,12 +97,33 @@ function showCourt() {
   practiceButton.hidden = false;
 }
 
+function stopCourtFullscreen() {
+  const active = document.fullscreenElement ?? document.webkitFullscreenElement;
+  const exit = document.exitFullscreen ?? document.webkitExitFullscreen;
+  if (active === document.documentElement && exit) {
+    try { void Promise.resolve(exit.call(document)).catch(() => {}); }
+    catch { /* The browser may already have exited fullscreen. */ }
+  }
+}
+
+function requestCourtFullscreen() {
+  const root = document.documentElement;
+  const request = root.requestFullscreen ?? root.webkitRequestFullscreen;
+  if (!request || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try {
+    void Promise.resolve(request.call(root)).then(() => {
+      if (playApp.hidden) stopCourtFullscreen();
+    }).catch(() => {});
+  } catch { /* The court already fills the available viewport. */ }
+}
+
 function returnToStart() {
   closePanels();
   rooms.leave();
   lobby('', 'home');
   playApp.hidden = true;
   entryScreen.hidden = false;
+  stopCourtFullscreen();
   byId('menu-home').hidden = true;
   practiceButton.hidden = true;
   entryPlay.focus({ preventScroll: true });
@@ -898,6 +919,7 @@ function openGame(savedMatch) {
 
 entryPlay.onclick = () => withPlayAccess(() => {
   openGame();
+  requestCourtFullscreen();
   if (!rooms.hasRoom) court.focus({ preventScroll: true });
 });
 byId('entry-invite').onclick = () => withPlayAccess(() => {

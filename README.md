@@ -4,7 +4,7 @@
 
 Jeu de tennis rétro pour navigateur, avec entraînement contre le CPU et parties à deux sur invitation.
 
-L’écran d’accueil propose **Play**, **Play with a friend**, et **🎮 Crew**. **Play** ouvre le court contre le CPU. Pour jouer avec un ami, connecte-toi au besoin avec ton compte ArcadeFleet, puis copie ou partage le lien. Ton ami peut rejoindre avec Espresso Cash ou choisir **Play as a guest**. [Guide des salons ArcadeFleet](https://docs.arcadefleet.com/llms.txt)
+L’écran d’accueil propose **Play**, **Play with a friend**, et **🎮 Crew**. **Play** ouvre le court contre le CPU et active le plein écran si le navigateur le permet. Pour jouer avec un ami, connecte-toi au besoin avec ton compte ArcadeFleet, puis copie ou partage le lien. Ton ami peut rejoindre avec Espresso Cash ou choisir **Play as a guest**. [Guide des salons ArcadeFleet](https://docs.arcadefleet.com/llms.txt)
 
 ArcadeFleet Rooms échange les informations de connexion. Dès que les deux navigateurs sont prêts, WebRTC transporte les échanges en direct. En fin de partie, **Rematch** lance un nouveau match quand vous êtes tous les deux prêts.
 
