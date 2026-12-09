@@ -80,7 +80,9 @@
 <div class="menu-actions">
   <button id="practice" type="button">Play vs CPU</button>
   <button id="drill" class="secondary" type="button">Return drill</button>
+  <button id="menu-crew" class="secondary" type="button">🎮 Crew</button>
 </div>
+<p id="menu-crew-status" role="status"></p>
 <div class="menu-tip">
   <label for="my-tip">My tip</label>
   <select id="my-tip"><option value="off">Off</option></select>
@@ -119,15 +121,18 @@
 <div class="dialog-heading"><h2 id="results-title">Match over</h2><form method="dialog"><button type="submit" aria-label="Close results">×</button></form></div>
 <p id="final-score" class="final-score"></p>
 <p id="tip-status" role="status"></p>
+<p id="match-report-status" role="status"></p>
+<p id="results-crew-status" role="status"></p>
 <button id="results-tip" class="secondary" type="button" hidden>Tip winner</button>
 <button id="results-next" type="button">Play again</button>
 <button id="results-exit" class="secondary" type="button" hidden>Back to court</button>
+<button id="results-crew" class="secondary" type="button">🎮 Crew</button>
 <p id="results-get-app" hidden><a href="https://www.espressocash.com/" target="_blank" rel="noopener">Get Espresso Cash</a> to save your player settings.</p>
 </dialog>
 </section>
 </main>
 <script defer src="https://api.arcadefleet.com/games/brij-log.js"></script>
-<script defer src="https://api.arcadefleet.com/games/arcade.js?v=rooms"></script>
-<script type="module" src="./app.js?v=arcadefleet-rooms"></script>
+<script defer src="https://api.arcadefleet.com/games/arcade.js?v=crews-20261209"></script>
+<script type="module" src="./app.js?v=arcadefleet-crews"></script>
 </body>
 </html>

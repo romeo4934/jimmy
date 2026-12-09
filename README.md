@@ -8,6 +8,8 @@ Le jeu ouvre directement le court contre le CPU. Clique sur **Invite friend** et
 
 ArcadeFleet Rooms échange les informations de connexion. Dès que les deux navigateurs sont prêts, WebRTC transporte les échanges en direct. En fin de partie, **Rematch** lance un nouveau match quand vous êtes tous les deux prêts.
 
+Chaque joueur transmet le résultat de la partie en ligne à ArcadeFleet. Le résultat compte pour le classement d’un défi quand les deux rapports concordent. Le bouton **🎮 Crew** du menu et de l’écran de résultat ouvre la carte ArcadeFleet. [Guide des résultats et des crews](https://docs.arcadefleet.com/llms.txt)
+
 Le bouton **Store** est accessible depuis le court. Carlos et Yannick sont gratuits. Casper et Naomi coûtent 0,10 USDC chacun. Les achats ArcadeFleet et les réglages suivent le compte ArcadeFleet. Pour les anciens achats effectués directement via Espresso Connect, la restauration dépend d’une migration des reçus côté ArcadeFleet.
 
 Le perdant d’un match sur invitation entre deux joueurs connectés peut envoyer un pourboire au gagnant. Dans **Menu → My tip**, choisir 0,50, 1, 2 ou 5 USDC, ou **Off**. Le montant proposé par défaut est de 1 USDC. Chaque pourboire se confirme dans Espresso Cash.

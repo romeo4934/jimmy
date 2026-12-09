@@ -1,4 +1,4 @@
-import { setupRooms } from './rooms.js';
+import { setupRooms } from './rooms.js?v=crews';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
 import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
 import { roster, setupStore } from './store.js?v=arcadefleet-rooms';
@@ -138,7 +138,7 @@ window.addEventListener('keydown', event => {
   const key = movementKeys[event.code] || event.code;
   if (event.altKey || event.ctrlKey || event.metaKey ||
     event.target.closest?.('dialog, input, textarea, [contenteditable]') ||
-    !bindings.has(key) || mode !== 'playing' || result || rooms.inviting) return;
+    !bindings.has(key) || mode !== 'playing' || result || rooms.inviting || game.inert) return;
   event.preventDefault();
   useControls('keyboard');
   press(key);
@@ -191,7 +191,7 @@ function clearControls() {
 }
 
 function openPanel(dialog) {
-  if (dialog.open) return;
+  if (dialog.open || game.inert) return;
   clearControls();
   for (const other of game.querySelectorAll('dialog[open]')) other.close();
   dialog.showModal();
@@ -200,6 +200,40 @@ function openPanel(dialog) {
 byId('open-menu').onclick = () => openPanel(menuDialog);
 inviteButton.onclick = () => void rooms.openInvite();
 byId('view-results').onclick = () => openPanel(resultsDialog);
+
+function openCrew(from, feedback) {
+  const arcade = window.Arcadefleet;
+  feedback.textContent = '';
+  if (typeof arcade?.openCrew !== 'function') {
+    feedback.textContent = 'Crews are unavailable. Reload the game and try again.';
+    return;
+  }
+  clearControls();
+  from.close();
+  try { arcade.openCrew(); }
+  catch (error) {
+    recordConnection('ArcadeFleet Crew card could not open.', error);
+    feedback.textContent = 'Couldn’t open Crews. Try again.';
+    openPanel(from);
+    return;
+  }
+  // The SDK mounts its card on the body, outside the game's native dialogs.
+  const sheet = byId('af-crew');
+  if (!sheet) return;
+  game.inert = true;
+  sheet.querySelector('button')?.focus({ preventScroll: true });
+  const observer = new MutationObserver(() => {
+    if (sheet.isConnected) return;
+    observer.disconnect();
+    game.inert = false;
+    if (result) openPanel(resultsDialog);
+    else if (from === menuDialog) openPanel(menuDialog);
+  });
+  observer.observe(document.body, { childList: true });
+}
+
+byId('menu-crew').onclick = () => openCrew(menuDialog, byId('menu-crew-status'));
+byId('results-crew').onclick = () => openCrew(resultsDialog, byId('results-crew-status'));
 
 stick.addEventListener('pointerdown', event => {
   if (mode !== 'playing' || result || drag || event.button !== 0) return;
@@ -280,6 +314,8 @@ function closePeer() {
 function clearResult() {
   result = undefined;
   byId('tip-status').textContent = '';
+  byId('match-report-status').textContent = '';
+  byId('results-crew-status').textContent = '';
   tipButton.hidden = true;
   tipButton.onclick = null;
   resultsDialog.close();
@@ -438,8 +474,21 @@ function showResult(entry) {
   byId('results-exit').hidden = !room;
   byId('results-get-app').hidden = !guest;
   byId('view-results').hidden = false;
+  if (room) void reportMatchResult(matchResult, won ? room.localUsername : room.opponent);
   if (tip) showMatchTip(matchResult, room, tip);
   if (!game.querySelector('dialog[open]')) openPanel(resultsDialog);
+}
+
+async function reportMatchResult(matchResult, winner) {
+  try {
+    const status = await rooms.reportResult(matchResult.room, winner);
+    if (result === matchResult && status === 'disagree') {
+      byId('match-report-status').textContent = 'The two match reports disagree.';
+    }
+  } catch (error) {
+    recordConnection('ArcadeFleet match result report failed.', error);
+    if (result === matchResult) byId('match-report-status').textContent = 'Couldn’t report this match result.';
+  }
 }
 
 async function gather(connection, description) {
@@ -696,7 +745,7 @@ function pointLabel(points, against) {
 function frame(now) {
   if (!nextFrame || now - nextFrame > 100) nextFrame = now;
   const playing = mode === 'playing';
-  const paused = !peer && (result || menuDialog.open || inviteDialog.open || storeDialog.open || rooms.inviting);
+  const paused = !peer && (result || menuDialog.open || inviteDialog.open || storeDialog.open || rooms.inviting || game.inert);
   while (nextFrame <= now) {
     if (playing && !paused) simulate();
     nextFrame += 1000 / 60;

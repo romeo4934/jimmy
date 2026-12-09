@@ -4,6 +4,7 @@ const pollDelay = 1500;
 const chunkSize = 2800;
 const maxParts = 16;
 const reconnectTimeout = 75_000;
+const validMatchNumber = number => Number.isSafeInteger(number) && number > 0;
 
 function readSession(key) {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -117,7 +118,7 @@ export function setupRooms({
     if (!chunks || chunks.length > maxParts) throw new Error('The WebRTC connection details are too large.');
     const player = selectedPlayer();
     for (const [part, sdp] of chunks.entries()) {
-      await send(s, { type: description.type, round, attempt, part, total: chunks.length, sdp, player });
+      await send(s, { type: description.type, round, attempt, part, total: chunks.length, sdp, player, matchNo: s.matchNo });
     }
   }
 
@@ -145,7 +146,7 @@ export function setupRooms({
   }
 
   function matchInfo(s) {
-    return { id: s.id, round: s.round, localUsername: s.me, opponent: s.opponent };
+    return { id: s.id, round: s.round, localUsername: s.me, opponent: s.opponent, matchNo: s.matchNo };
   }
 
   async function processMoves(s, moves) {
@@ -153,6 +154,13 @@ export function setupRooms({
     const latestReady = s.isHost && theirs.findLast(({ data }) =>
       data.type === 'ready' && uuidPattern.test(data.attempt));
     if (latestReady && latestReady.data.attempt !== s.attempt) {
+      // On reload, polling replays our earlier offers. Each fresh court gets a new number.
+      for (const { from, data } of moves) {
+        if (from === s.me && data?.type === 'offer' && validMatchNumber(data.matchNo)) {
+          s.matchNo = Math.max(s.matchNo, data.matchNo);
+        }
+      }
+      s.matchNo++;
       s.attempt = latestReady.data.attempt;
       s.round = crypto.randomUUID();
       s.descriptions.clear();
@@ -181,6 +189,7 @@ export function setupRooms({
         await applyAnswer(description, { name: s.opponent, player: data.player });
       } else {
         s.round = data.round;
+        s.matchNo = validMatchNumber(data.matchNo) ? data.matchNo : undefined;
         s.connected = false;
         s.deadline = Date.now() + reconnectTimeout;
         status.textContent = `Connecting with ${s.opponent}…`;
@@ -225,7 +234,7 @@ export function setupRooms({
     if (!roomId || !arcade) return;
     stop();
     const room = arcade.room(roomId);
-    const s = session = { id: roomId, room, descriptions: new Map(), missedPolls: 0, deadline: Date.now() + reconnectTimeout };
+    const s = session = { id: roomId, room, matchNo: 0, descriptions: new Map(), missedPolls: 0, deadline: Date.now() + reconnectTimeout };
     showLink(link || readSession('baseline-invite-link:' + roomId) || '');
     showAction('Waiting for your friend to join…', '', null);
     onWaiting();
@@ -301,6 +310,11 @@ export function setupRooms({
         record('Couldn’t send the ArcadeFleet reconnect signal.', error));
     },
     connectionFailed(message) { fail(session, message); },
+    async reportResult(room, winner) {
+      if (!validMatchNumber(room.matchNo)) return;
+      const { id, matchNo } = room;
+      return arcade.room(id).result({ match: matchNo, winner });
+    },
     async rematch(round) {
       const s = session;
       if (!s || s.round !== round) throw new Error('This room is no longer active.');
