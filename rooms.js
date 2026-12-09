@@ -6,38 +6,16 @@ const maxParts = 16;
 const reconnectTimeout = 75_000;
 const validMatchNumber = number => Number.isSafeInteger(number) && number > 0;
 
-function readSession(key) {
-  try { return sessionStorage.getItem(key); } catch { return null; }
-}
-
-function writeSession(key, value) {
-  try {
-    if (value) sessionStorage.setItem(key, value);
-    else sessionStorage.removeItem(key);
-  } catch { /* The room can still be joined from its URL. */ }
-}
-
 export function setupRooms({
-  record, showInvitePanel, onPlayer, onWaiting, onFailure, onTip,
-  saveSignInReturn, selectedPlayer, createOffer, takeOffer, applyAnswer
+  record, onPlayer, onWaiting, onFailure, onTip,
+  selectedPlayer, createOffer, takeOffer, applyAnswer
 }) {
   const arcade = window.Arcadefleet;
-  const byId = id => document.getElementById(id);
-  const action = byId('room-action');
-  const status = byId('room-status');
-  const sharing = byId('invite-sharing');
-  const inviteLink = byId('invite-link');
-  const shareStatus = byId('invite-share-status');
-  const returnKey = 'baseline-invite-after-signin';
-  const dismissedKey = 'baseline-dismissed-room';
   const params = new URLSearchParams(location.search);
   let legacy = params.has('espresso_invite') || new URLSearchParams(location.hash.slice(1)).has('invite');
   const currentId = arcade?.currentRoom?.();
-  let roomId = roomPattern.test(currentId ?? '') && (params.has('af_room') || readSession(dismissedKey) !== currentId)
-    ? currentId : '';
+  let roomId = roomPattern.test(currentId ?? '') && currentId === params.get('af_room') ? currentId : '';
   let session;
-  let opening = false;
-  let operation = 0;
 
   async function refreshPlayer() {
     const player = await arcade?.player();
@@ -45,66 +23,27 @@ export function setupRooms({
     return player;
   }
 
-  function showAction(message, label, handler) {
-    status.textContent = message;
-    action.hidden = !handler;
-    action.textContent = label;
-    action.onclick = handler;
-    showInvitePanel();
-  }
-
-  function showLink(link) {
-    inviteLink.value = link;
-    sharing.hidden = !link;
-    shareStatus.textContent = '';
-  }
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(inviteLink.value);
-      shareStatus.textContent = 'Copied ✓';
-    } catch {
-      inviteLink.select();
-      shareStatus.textContent = 'Select and copy the invite link.';
-    }
-  }
-
-  byId('invite-copy').onclick = copyLink;
-  const share = byId('invite-share');
-  share.hidden = !navigator.share || !matchMedia('(any-pointer: coarse)').matches;
-  share.onclick = async () => {
-    try { await navigator.share({ title: 'Tennis at Baseline Club', url: inviteLink.value }); }
-    catch (error) { if (error?.name !== 'AbortError') await copyLink(); }
-  };
-
   function stop() {
-    operation++;
-    opening = false;
     clearTimeout(session?.timer);
     session = undefined;
   }
 
   function leave() {
     stop();
-    if (roomId) writeSession(dismissedKey, roomId);
     roomId = '';
     const url = new URL(location.href);
-    if (url.searchParams.has('af_room') || url.searchParams.has('espresso_invite') || legacy) {
-      url.searchParams.delete('af_room');
-      url.searchParams.delete('espresso_invite');
-      if (legacy && new URLSearchParams(url.hash.slice(1)).has('invite')) url.hash = '';
-      history.replaceState(null, '', url);
-    }
+    url.searchParams.delete('af_room');
+    url.searchParams.delete('espresso_invite');
+    if (legacy && new URLSearchParams(url.hash.slice(1)).has('invite')) url.hash = '';
+    if (url.href !== location.href) history.replaceState(null, '', url);
     legacy = false;
-    showLink('');
   }
 
   function fail(s, message, error) {
     if (!s || s !== session) return;
     if (error) record(message, error);
     stop();
-    onFailure(message);
-    showAction(message, 'Retry connection', () => start());
+    onFailure(message, true);
   }
 
   async function send(s, data) {
@@ -167,7 +106,6 @@ export function setupRooms({
       s.answered = false;
       s.connected = false;
       s.deadline = Date.now() + reconnectTimeout;
-      status.textContent = `${s.opponent} joined. Connecting…`;
       record('ArcadeFleet room: sending a fresh WebRTC offer.');
       const offer = await createOffer(matchInfo(s));
       await sendDescription(s, offer, s.round, s.attempt);
@@ -192,7 +130,6 @@ export function setupRooms({
         s.matchNo = validMatchNumber(data.matchNo) ? data.matchNo : undefined;
         s.connected = false;
         s.deadline = Date.now() + reconnectTimeout;
-        status.textContent = `Connecting with ${s.opponent}…`;
         await takeOffer(description, { name: s.opponent, player: data.player }, matchInfo(s),
           answer => sendDescription(s, answer, s.round, s.attempt));
       }
@@ -226,77 +163,36 @@ export function setupRooms({
     }
   }
 
-  function start(link) {
+  function start() {
     if (legacy) {
-      showAction('Ask your friend for a fresh invite to join this version.', '', null);
+      onFailure('Ask your friend for a fresh invite to join this version.', false);
       return;
     }
     if (!roomId || !arcade) return;
     stop();
     const room = arcade.room(roomId);
     const s = session = { id: roomId, room, matchNo: 0, descriptions: new Map(), missedPolls: 0, deadline: Date.now() + reconnectTimeout };
-    showLink(link || readSession('baseline-invite-link:' + roomId) || '');
-    showAction('Waiting for your friend to join…', '', null);
     onWaiting();
     void poll(s);
   }
 
-  async function openInvite() {
-    if (session) {
-      showInvitePanel();
+  function join(id) {
+    if (!roomPattern.test(id ?? '')) {
+      onFailure('Couldn’t open this room. Ask your friend for a fresh invite.', false);
       return;
     }
-    if (roomId || legacy) {
-      start();
-      return;
-    }
-    if (opening) return;
-    const run = ++operation;
-    opening = true;
-    showLink('');
-    showAction('Checking your ArcadeFleet sign-in…', '', null);
-    try {
-      if (!arcade?.createRoom) throw new Error('ArcadeFleet Rooms could not load.');
-      const player = await refreshPlayer();
-      if (run !== operation) return;
-      if (!player || player.guest) {
-        showAction('Sign in with Espresso Cash to invite a friend.', 'Sign in to ArcadeFleet', () => {
-          saveSignInReturn();
-          writeSession(returnKey, 'yes');
-          arcade.signIn();
-        });
-        return;
-      }
-      const { room, link } = await arcade.createRoom({ maxPlayers: 2, title: 'Tennis at Baseline Club' });
-      if (run !== operation) return;
-      if (!roomPattern.test(room) || typeof link !== 'string' || !link.startsWith('https://')) {
-        throw new Error('ArcadeFleet did not return an invite link.');
-      }
-      roomId = room;
-      const url = new URL(location.href);
-      url.searchParams.set('af_room', roomId);
-      history.replaceState(null, '', url);
-      writeSession('baseline-invite-link:' + roomId, link);
-      start(link);
-    } catch (error) {
-      if (run !== operation) return;
-      record('Couldn’t create the ArcadeFleet invite.', error);
-      showAction('Couldn’t create the invite. Try again.', 'Try again', openInvite);
-    } finally {
-      if (run === operation) opening = false;
-    }
+    legacy = false;
+    roomId = id;
+    const url = new URL(location.href);
+    url.searchParams.set('af_room', id);
+    history.replaceState(null, '', url);
+    start();
   }
 
   return {
     get hasRoom() { return Boolean(roomId || legacy); },
     get id() { return roomId; },
-    get inviting() { return opening; },
-    refreshPlayer, openInvite, start, stop, leave,
-    resumeInvite() {
-      if (!readSession(returnKey)) return;
-      writeSession(returnKey, null);
-      void openInvite();
-    },
+    refreshPlayer, join, start, stop, leave,
     matchStarted(round) {
       if (session?.round !== round) return;
       Object.assign(session, { connected: true, localRematch: false, remoteRematch: false, rematchStarted: false });
@@ -305,7 +201,6 @@ export function setupRooms({
       if (!session) return;
       session.connected = false;
       session.deadline = Date.now() + reconnectTimeout;
-      showAction('Connection lost. Waiting for your friend to reconnect…', 'Retry now', () => start());
       if (!session.isHost) void ready(session).catch(error =>
         record('Couldn’t send the ArcadeFleet reconnect signal.', error));
     },

@@ -1,4 +1,4 @@
-import { setupRooms } from './rooms.js?v=crews';
+import { setupRooms } from './rooms.js?v=standard-invite';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
 import { drawPlayerPreview, makeRenderer } from './render.js?v=phone-start';
 import { roster, setupStore } from './store.js?v=arcadefleet-rooms';
@@ -14,12 +14,13 @@ const playApp = byId('play-app');
 const court = byId('court');
 const game = byId('game');
 const courtMode = byId('court-mode');
-const inviteDialog = byId('invite-dialog');
 const menuDialog = byId('menu-dialog');
 const storeDialog = byId('store');
 const resultsDialog = byId('match-results');
 const tipButton = byId('results-tip');
 const inviteButton = byId('open-invite');
+const entryInvite = byId('entry-invite');
+const inviteReturnKey = 'baseline-standard-invite';
 const practiceButton = byId('practice');
 const consentDialog = byId('gameplay-consent');
 const menuSignIn = byId('menu-signin');
@@ -63,6 +64,7 @@ let localShot = null;
 let drag = null;
 let shotAim = null;
 let signedIn = false;
+let inviteOpening = false;
 const stickDeadZone = 11;
 let remoteShot = null;
 let sentInput;
@@ -185,7 +187,7 @@ window.addEventListener('keydown', event => {
   const key = movementKeys[event.code] || event.code;
   if (event.altKey || event.ctrlKey || event.metaKey ||
     event.target.closest?.('dialog, input, textarea, [contenteditable]') ||
-    !bindings.has(key) || mode !== 'playing' || result || rooms.inviting || game.inert) return;
+    !bindings.has(key) || mode !== 'playing' || result || inviteOpening || game.inert) return;
   event.preventDefault();
   useControls('keyboard');
   press(key);
@@ -240,7 +242,10 @@ menuSignIn.onclick = () => {
   if (!playApp.hidden) saveStoreReturn(undefined, false);
   window.Arcadefleet.signIn();
 };
-inviteButton.onclick = () => void rooms.openInvite();
+inviteButton.onclick = () => {
+  if (rooms.hasRoom) rooms.start();
+  else void openStandardInvite();
+};
 byId('view-results').onclick = () => openPanel(resultsDialog);
 
 function openCrew(from, feedback) {
@@ -279,6 +284,55 @@ function openCrew(from, feedback) {
 byId('entry-crew').onclick = () => openCrew(null, byId('entry-crew-status'));
 byId('menu-crew').onclick = () => openCrew(menuDialog, byId('menu-crew-status'));
 byId('results-crew').onclick = () => openCrew(resultsDialog, byId('results-crew-status'));
+
+function clearInviteReturn() {
+  try {
+    sessionStorage.removeItem(inviteReturnKey);
+    sessionStorage.removeItem('baseline-invite-after-signin');
+  } catch { /* The invite can still be shared in this tab. */ }
+}
+
+async function openStandardInvite() {
+  const underlay = playApp.hidden ? entryScreen : game;
+  if (inviteOpening || underlay.inert) return;
+  const feedback = byId(playApp.hidden ? 'entry-invite-status' : 'status');
+  const focus = playApp.hidden ? entryInvite : inviteButton;
+  const arcade = window.Arcadefleet;
+  feedback.textContent = '';
+  if (typeof arcade?.openInvite !== 'function') {
+    feedback.textContent = 'Invites are unavailable. Reload the game and try again.';
+    return;
+  }
+  clearControls();
+  closePanels();
+  inviteOpening = true;
+  underlay.inert = true;
+  try {
+    // The SDK handles sign-in. Remember where to reopen its invite after the redirect.
+    try {
+      sessionStorage.setItem(inviteReturnKey, JSON.stringify({
+        previousRoom: arcade.currentRoom?.() ?? null,
+        match: !playApp.hidden && mode === 'playing' && !peer && !result ? match : null
+      }));
+    } catch { /* Sign-in can still return to the start screen. */ }
+    const opening = arcade.openInvite({ maxPlayers: 2, title: 'Tennis at Baseline Club' });
+    byId('af-invite')?.querySelector('button')?.focus({ preventScroll: true });
+    const joined = await opening;
+    if (joined?.room) {
+      showCourt();
+      lobby();
+      rooms.join(joined.room);
+    }
+  } catch (error) {
+    recordConnection('ArcadeFleet invite could not open.', error);
+    feedback.textContent = 'Couldn’t open the invite. Try again.';
+  } finally {
+    clearInviteReturn();
+    inviteOpening = false;
+    underlay.inert = false;
+    if (!rooms.hasRoom && !focus.closest('[hidden]')) focus.focus({ preventScroll: true });
+  }
+}
 
 stick.addEventListener('pointerdown', event => {
   if (mode !== 'playing' || result || drag || event.button !== 0) return;
@@ -395,6 +449,7 @@ function lobby(message, endReason = 'lobby') {
   remote = neutral();
   rooms.stop();
   inviteButton.hidden = false;
+  inviteButton.textContent = 'Invite friend';
   practiceButton.textContent = 'Play vs CPU';
   byId('score').hidden = true;
   byId('drill-progress').hidden = true;
@@ -600,7 +655,6 @@ function attach(connection, dataChannel, room) {
     recordConnection('WebRTC data channel opened. Match started.');
     matchRoom = room;
     rooms.matchStarted(room.round);
-    inviteDialog.close();
     enter('');
   };
   dataChannel.onopen = opened;
@@ -611,8 +665,10 @@ function attach(connection, dataChannel, room) {
     if (result?.online) { closePeer(); return; }
     finishMeasuredMatch('disconnected');
     closePeer();
-    showSession('');
+    showSession('Waiting for your friend to reconnect…');
     courtMode.textContent = 'Reconnecting…';
+    inviteButton.hidden = false;
+    inviteButton.textContent = 'Retry connection';
     rooms.connectionLost();
   };
   if (dataChannel.readyState === 'open') opened();
@@ -707,7 +763,6 @@ byId('export-log').onclick = async () => {
   }
 };
 refreshLog();
-byId('reset').onclick = () => playPractice();
 
 function send(message) {
   if (channel?.readyState !== 'open' || channel.bufferedAmount >= 16000) return false;
@@ -804,7 +859,7 @@ function frame(now) {
   if (playApp.hidden) return;
   if (!nextFrame || now - nextFrame > 100) nextFrame = now;
   const playing = mode === 'playing';
-  const paused = !peer && (result || menuDialog.open || inviteDialog.open || storeDialog.open || rooms.inviting || game.inert);
+  const paused = !peer && (result || menuDialog.open || storeDialog.open || inviteOpening || game.inert);
   while (nextFrame <= now) {
     if (playing && !paused) simulate();
     nextFrame += 1000 / 60;
@@ -827,8 +882,6 @@ function frame(now) {
 }
 const rooms = setupRooms({
   record: recordConnection,
-  showInvitePanel: () => openPanel(inviteDialog),
-  saveSignInReturn: () => saveStoreReturn(undefined, false),
   onPlayer(player) {
     const account = player?.username && !player.guest ? 'arcade:' + player.username.toLowerCase() : undefined;
     signedIn = Boolean(account);
@@ -851,7 +904,9 @@ const rooms = setupRooms({
     return offer;
   },
   onWaiting() {
-    showSession('');
+    closePeer();
+    showSession('Waiting for your friend to connect…');
+    inviteButton.hidden = true;
     courtMode.textContent = 'Waiting for friend';
   },
   async takeOffer(offer, opponent, room, sendAnswer) {
@@ -874,9 +929,11 @@ const rooms = setupRooms({
     await connection.setRemoteDescription(answer);
     waitForPeer(connection);
   },
-  onFailure(message) {
+  onFailure(message, canRetry) {
     closePeer();
     showSession(message);
+    inviteButton.hidden = !canRetry;
+    inviteButton.textContent = 'Retry connection';
     courtMode.textContent = 'Connection interrupted';
   }
 });
@@ -898,7 +955,7 @@ try { storeReturn = JSON.parse(sessionStorage.getItem(storeReturnKey)); }
 catch { /* Start on a fresh court if the stored match could not be read. */ }
 clearStoreReturn();
 
-function openGame(savedMatch) {
+function openGame(savedMatch, waitingRoom) {
   showCourt();
   const checkout = readTipReturn();
   const returningFromTip = checkout && (!rooms.hasRoom || rooms.id === checkout.room.id);
@@ -906,6 +963,8 @@ function openGame(savedMatch) {
   lobby();
   if (rooms.hasRoom) {
     rooms.start();
+  } else if (waitingRoom) {
+    rooms.join(waitingRoom);
   } else {
     enter('', false, Boolean(savedMatch?.drill));
     if (savedMatch) {
@@ -913,7 +972,6 @@ function openGame(savedMatch) {
       seenEvent = match.lastEvent?.id ?? 0;
     }
     if (returningFromTip) void resumeTip(checkout);
-    rooms.resumeInvite();
   }
 }
 
@@ -922,24 +980,34 @@ entryPlay.onclick = () => withPlayAccess(() => {
   requestCourtFullscreen();
   if (!rooms.hasRoom) court.focus({ preventScroll: true });
 });
-byId('entry-invite').onclick = () => withPlayAccess(() => {
-  if (rooms.hasRoom) {
-    openGame();
-    return;
-  }
-  showCourt();
-  lobby();
-  void rooms.openInvite();
+entryInvite.onclick = () => withPlayAccess(() => {
+  if (rooms.hasRoom) openGame();
+  else void openStandardInvite();
 });
 
-if (rooms.hasRoom || storeReturn || readTipReturn()) {
-  withPlayAccess(() => openGame(storeReturn?.match));
+let inviteReturn;
+const lastRoom = window.Arcadefleet?.currentRoom?.() ?? null;
+try {
+  inviteReturn = JSON.parse(sessionStorage.getItem(inviteReturnKey));
+  if (!inviteReturn && sessionStorage.getItem('baseline-invite-after-signin')) {
+    inviteReturn = { previousRoom: lastRoom, match: storeReturn?.match };
+  }
+} catch { /* Start on the entry screen if the previous invite could not be read. */ }
+clearInviteReturn();
+const waitingRoom = inviteReturn && lastRoom !== inviteReturn.previousRoom ? lastRoom : null;
+
+if (rooms.hasRoom || waitingRoom || storeReturn || readTipReturn() || inviteReturn) {
+  withPlayAccess(() => {
+    const savedMatch = storeReturn?.match ?? inviteReturn?.match;
+    if (rooms.hasRoom || waitingRoom || storeReturn || readTipReturn() || savedMatch) openGame(savedMatch, waitingRoom);
+    if (inviteReturn && !rooms.hasRoom && !waitingRoom) void openStandardInvite();
+  });
 }
 setupStore({
   preferences,
   openPanel,
   drawPreview: drawPlayerPreview,
-  canCheckout: () => !playLocked() && mode === 'playing' && !peer && !rooms.hasRoom && !rooms.inviting,
+  canCheckout: () => !playLocked() && mode === 'playing' && !peer && !rooms.hasRoom && !inviteOpening,
   openOnReturn: Boolean(storeReturn && storeReturn.openStore !== false && !playApp.hidden && !rooms.hasRoom),
   returnItem: storeReturn?.item,
   saveReturn: saveStoreReturn,

@@ -12,7 +12,7 @@
     location.replace(secure.href);
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=phone-start">
+<link rel="stylesheet" href="./style.css?v=standard-invite">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -26,6 +26,7 @@
   <button id="entry-invite" class="secondary" type="button">Play with a friend</button>
   <button id="entry-crew" class="secondary" type="button">🎮 Crew</button>
   <p id="entry-crew-status" role="status"></p>
+  <p id="entry-invite-status" role="status"></p>
 </div>
 </section>
 <main id="play-app" hidden>
@@ -53,22 +54,6 @@
     <button type="button" data-key="KeyZ" aria-label="Hold to charge drive or serve">Drive</button>
   </div>
 </div>
-
-<dialog id="invite-dialog" class="arcade-dialog" aria-labelledby="invite-title">
-<div class="dialog-heading"><h2 id="invite-title">Play with a friend</h2><form method="dialog"><button type="submit" aria-label="Close invite">×</button></form></div>
-<p id="room-status" role="status"></p>
-<button id="room-action" type="button" hidden>Sign in to ArcadeFleet</button>
-<div id="invite-sharing" hidden>
-  <label for="invite-link">Invite link</label>
-  <input id="invite-link" type="text" readonly>
-  <div class="invite-actions">
-    <button id="invite-copy" type="button">Copy</button>
-    <button id="invite-share" type="button" hidden>Share invite</button>
-  </div>
-  <p id="invite-share-status" role="status"></p>
-</div>
-<button id="reset" class="secondary" type="button">Back to court</button>
-</dialog>
 
 <dialog id="store" class="arcade-dialog store" aria-labelledby="store-title">
 <div class="dialog-heading"><h2 id="store-title">Choose a player</h2><form method="dialog"><button type="submit" aria-label="Close player store">×</button></form></div>
@@ -137,7 +122,7 @@
 <button id="accept-gameplay" type="button">Accept &amp; play</button>
 </dialog>
 <script defer src="https://api.arcadefleet.com/games/brij-log.js"></script>
-<script defer src="https://api.arcadefleet.com/games/arcade.js?v=crews-20261209"></script>
-<script type="module" src="./app.js?v=phone-start"></script>
+<script defer src="https://api.arcadefleet.com/games/arcade.js?v=invite-20261209"></script>
+<script type="module" src="./app.js?v=standard-invite"></script>
 </body>
 </html>
