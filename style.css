@@ -47,6 +47,14 @@ button.secondary:hover { background: #31554b; }
   overflow: hidden;
   background: #254b43;
 }
+.court-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 #court {
   --court-fill: 1;
   position: absolute;

@@ -12,7 +12,7 @@
     location.replace(secure.href);
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=match-fullscreen">
+<link rel="stylesheet" href="./style.css?v=court-touch">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -31,6 +31,7 @@
 </section>
 <main id="play-app" hidden>
 <section id="game" class="game" aria-label="Tennis match">
+<div id="court-surface" class="court-surface">
 <canvas id="court" tabindex="0" width="800" height="540" aria-label="Tennis court"></canvas>
 <div class="court-toolbar">
   <span id="court-mode">VS CPU</span>
@@ -54,6 +55,7 @@
     <button type="button" data-key="KeyX" aria-label="Hold to charge lob">Lob</button>
     <button type="button" data-key="KeyZ" aria-label="Hold to charge drive or serve">Drive</button>
   </div>
+</div>
 </div>
 
 <dialog id="store" class="arcade-dialog store" aria-labelledby="store-title">
@@ -119,6 +121,6 @@
 </dialog>
 <script defer src="https://api.arcadefleet.com/games/brij-log.js"></script>
 <script defer src="https://api.arcadefleet.com/games/arcade.js?v=invite-20261209"></script>
-<script type="module" src="./app.js?v=match-fullscreen"></script>
+<script type="module" src="./app.js?v=court-touch"></script>
 </body>
 </html>

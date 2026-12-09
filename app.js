@@ -13,6 +13,7 @@ const entryScreen = byId('play-entry');
 const playApp = byId('play-app');
 const court = byId('court');
 const game = byId('game');
+const courtSurface = byId('court-surface');
 const courtMode = byId('court-mode');
 const fullscreenButton = byId('court-fullscreen');
 const touchScreen = matchMedia('(any-pointer: coarse)');
@@ -213,6 +214,20 @@ function focusCourt() {
 }
 
 court.addEventListener('pointerdown', focusCourt);
+// Safari can interpret simultaneous touches on separate controls as viewport gestures.
+function preventCourtGesture(event) {
+  if (event.cancelable) event.preventDefault();
+}
+
+for (const type of ['gesturestart', 'gesturechange', 'selectstart', 'contextmenu']) {
+  courtSurface.addEventListener(type, preventCourtGesture, { passive: false });
+}
+for (const type of ['touchstart', 'touchmove']) {
+  courtSurface.addEventListener(type, event => {
+    if (event.touches.length > 1) preventCourtGesture(event);
+  }, { passive: false });
+}
+
 // Invite links can join without a tap. Touch pointerup supplies the browser's user activation.
 game.addEventListener('pointerup', event => {
   if (fullscreenAttempted || mode !== 'playing' || result || game.inert) return;
