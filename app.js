@@ -70,6 +70,7 @@ let inviteOpening = false;
 let fullscreenAttempted = false;
 let wasCourtFullscreen = false;
 let fullscreenExitRequested = false;
+let viewportFrame;
 const stickDeadZone = 11;
 let remoteShot = null;
 let sentInput;
@@ -97,9 +98,35 @@ shareGameplay.addEventListener('change', () => {
 function showCourt() {
   entryScreen.hidden = true;
   playApp.hidden = false;
+  fitCourtViewport();
   byId('menu-home').hidden = false;
   practiceButton.hidden = false;
 }
+
+const courtViewport = window.visualViewport;
+
+function fitCourtViewport() {
+  if (!courtViewport || playApp.hidden) return;
+  // Safari's toolbars can change the visible area without resizing the layout viewport.
+  const { offsetTop, offsetLeft, width, height } = courtViewport;
+  if (!width || !height) return;
+  playApp.style.setProperty('--play-top', offsetTop + 'px');
+  playApp.style.setProperty('--play-left', offsetLeft + 'px');
+  playApp.style.setProperty('--play-width', width + 'px');
+  playApp.style.setProperty('--play-height', height + 'px');
+}
+
+function scheduleCourtFit() {
+  if (!courtViewport || playApp.hidden || viewportFrame !== undefined) return;
+  viewportFrame = requestAnimationFrame(() => {
+    viewportFrame = undefined;
+    fitCourtViewport();
+  });
+}
+
+window.addEventListener('resize', scheduleCourtFit);
+courtViewport?.addEventListener('resize', scheduleCourtFit);
+courtViewport?.addEventListener('scroll', scheduleCourtFit);
 
 const fullscreenRoot = document.documentElement;
 const currentFullscreen = () => document.fullscreenElement ?? document.webkitFullscreenElement;
@@ -120,6 +147,7 @@ function updateFullscreenButton() {
   fullscreenButton.setAttribute('aria-label', label);
   fullscreenButton.setAttribute('aria-pressed', String(active));
   fullscreenButton.title = label;
+  scheduleCourtFit();
 }
 
 function stopCourtFullscreen() {

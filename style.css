@@ -39,12 +39,19 @@ button.secondary:hover { background: #31554b; }
   white-space: nowrap;
 }
 
-#play-app { position: fixed; inset: 0; overflow: hidden; }
+#play-app {
+  position: fixed;
+  top: var(--play-top, 0px);
+  left: var(--play-left, 0px);
+  width: var(--play-width, 100%);
+  height: var(--play-height, 100vh);
+  height: var(--play-height, 100dvh);
+  overflow: hidden;
+}
 .game {
   position: relative;
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   background: #254b43;
 }
