@@ -131,7 +131,9 @@ export function makeRenderer(canvas) {
   let scaleX = 1, scaleY = 1, originX = 0, originY = 0, spriteAspect = 1;
   new ResizeObserver(([{ contentRect: { width, height } }]) => {
     if (!width || !height) return;
-    const wide = getComputedStyle(canvas).getPropertyValue('--court-fill').trim() === '1';
+    const style = getComputedStyle(canvas);
+    const wide = style.getPropertyValue('--court-fill').trim() === '1';
+    const portrait = style.getPropertyValue('--court-layout').trim() === 'portrait';
     const density = wide ? Math.min(window.devicePixelRatio || 1, 2, 1800 / Math.max(width, height)) : 1;
     const nextWidth = wide ? Math.round(width * density) : baseWidth;
     const nextHeight = wide ? Math.round(height * density) : baseHeight;
@@ -139,11 +141,11 @@ export function makeRenderer(canvas) {
     if (canvas.height !== nextHeight) canvas.height = nextHeight;
     ctx.imageSmoothingEnabled = false;
 
-    // Trim the empty space below the near player's movement bounds. Widen
-    // the court for landscape while keeping the players and ball undistorted.
+    // Fill the portrait play area above the controls while preserving sprite proportions.
     const viewHeight = wide ? 500 : baseHeight;
-    scaleY = Math.min(nextWidth / baseWidth, nextHeight / viewHeight);
-    scaleX = Math.min(nextWidth / baseWidth, scaleY * (wide ? 1.43 : 1));
+    const widthScale = nextWidth / baseWidth;
+    scaleY = Math.min(widthScale * (portrait ? 1.8 : 1), nextHeight / viewHeight);
+    scaleX = Math.min(widthScale, scaleY * (wide && !portrait ? 1.43 : 1));
     originX = (nextWidth - baseWidth * scaleX) / 2;
     originY = (nextHeight - viewHeight * scaleY) / 2;
     spriteAspect = scaleY / scaleX;

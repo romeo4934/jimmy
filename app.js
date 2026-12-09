@@ -1,6 +1,6 @@
 import { setupRooms } from './rooms.js?v=crews';
 import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.js?v=release-lob';
-import { drawPlayerPreview, makeRenderer } from './render.js?v=store-roster';
+import { drawPlayerPreview, makeRenderer } from './render.js?v=phone-start';
 import { roster, setupStore } from './store.js?v=arcadefleet-rooms';
 import { setupPreferences } from './preferences.js?v=arcadefleet-rooms';
 import { gameLogs, pointMetrics } from './game-logs.js?v=arcadefleet';
@@ -9,7 +9,8 @@ import { forgetTip, readTipReturn, rememberTip, returnedTipStatus } from './arca
 import { connectionLog, courtSound, playLog } from './feedback.js?v=rooms-diagnostics';
 
 const byId = id => document.getElementById(id);
-const fullscreenRoot = document.documentElement;
+const entryScreen = byId('play-entry');
+const playApp = byId('play-app');
 const court = byId('court');
 const game = byId('game');
 const courtMode = byId('court-mode');
@@ -20,7 +21,9 @@ const resultsDialog = byId('match-results');
 const tipButton = byId('results-tip');
 const inviteButton = byId('open-invite');
 const practiceButton = byId('practice');
-const fullscreen = byId('fullscreen');
+const consentDialog = byId('gameplay-consent');
+const menuSignIn = byId('menu-signin');
+const portraitTouch = matchMedia('(orientation: portrait) and (any-pointer: coarse)');
 const tipAmounts = ['0.50', '1', '2', '5'];
 const defaultTip = '1';
 const tipSetting = byId('my-tip');
@@ -58,6 +61,8 @@ let channel;
 let remote = neutral();
 let localShot = null;
 let drag = null;
+let shotAim = null;
+let signedIn = false;
 const stickDeadZone = 11;
 let remoteShot = null;
 let sentInput;
@@ -82,19 +87,40 @@ shareGameplay.addEventListener('change', () => {
   sharedLog.setEnabled(shareGameplay.checked);
   if (sharedLog.enabled) return;
   measuredMatch = undefined;
-  for (const dialog of game.querySelectorAll('dialog[open]')) dialog.close();
-  if (document.fullscreenElement === fullscreenRoot) void document.exitFullscreen().catch(() => {});
-  game.classList.remove('expanded');
-  updateFullscreen();
-  lobby();
-  showEntry();
-  window.scrollTo(0, 0);
-  entryPlay.focus({ preventScroll: true });
+  returnToStart();
 });
 
-function showEntry() {
-  document.documentElement.dataset.playLocked = '';
-  entryPlay.disabled = !sharedLog.available;
+function showCourt() {
+  entryScreen.hidden = true;
+  playApp.hidden = false;
+  byId('menu-home').hidden = false;
+  practiceButton.hidden = false;
+}
+
+function returnToStart() {
+  closePanels();
+  rooms.leave();
+  lobby('', 'home');
+  playApp.hidden = true;
+  entryScreen.hidden = false;
+  byId('menu-home').hidden = true;
+  practiceButton.hidden = true;
+  entryPlay.focus({ preventScroll: true });
+}
+
+function withPlayAccess(start) {
+  if (!playLocked()) {
+    start();
+    return;
+  }
+  byId('accept-gameplay').onclick = () => {
+    sharedLog.setEnabled(true);
+    if (!sharedLog.enabled) return;
+    shareGameplay.checked = true;
+    consentDialog.close();
+    start();
+  };
+  openPanel(consentDialog);
 }
 
 function startMeasuredMatch() {
@@ -148,28 +174,6 @@ function release(key) {
   if (shotKeys[key] && !aiming()) resumeMovement();
 }
 window.addEventListener('keyup', event => release(movementKeys[event.code] || event.code));
-function updateFullscreen() {
-  const expanded = document.fullscreenElement === fullscreenRoot || game.classList.contains('expanded');
-  fullscreen.textContent = expanded ? 'Exit fullscreen' : 'Fullscreen';
-  fullscreen.setAttribute('aria-pressed', String(expanded));
-}
-fullscreen.onclick = async () => {
-  if (document.fullscreenElement === fullscreenRoot) await document.exitFullscreen();
-  else if (game.classList.contains('expanded')) game.classList.remove('expanded');
-  else {
-    try { await fullscreenRoot.requestFullscreen(); }
-    catch { game.classList.add('expanded'); }
-  }
-  updateFullscreen();
-  court.focus({ preventScroll: true });
-};
-document.addEventListener('fullscreenchange', updateFullscreen);
-window.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !event.target.closest?.('dialog') && game.classList.contains('expanded')) {
-    game.classList.remove('expanded');
-    updateFullscreen();
-  }
-});
 court.addEventListener('pointerdown', () => court.focus({ preventScroll: true }));
 
 function paintStick(x, y) {
@@ -187,17 +191,34 @@ function resetDrag() {
 function clearControls() {
   keys.clear();
   localShot = null;
+  shotAim = null;
   resetDrag();
 }
 
+function closePanels() {
+  for (const panel of document.querySelectorAll('dialog[open]')) panel.close();
+}
+
 function openPanel(dialog) {
-  if (dialog.open || game.inert) return;
+  if (dialog.open || game.inert || entryScreen.inert) return;
   clearControls();
-  for (const other of game.querySelectorAll('dialog[open]')) other.close();
+  closePanels();
   dialog.showModal();
 }
 
-byId('open-menu').onclick = () => openPanel(menuDialog);
+function openMenu() {
+  menuSignIn.hidden = signedIn || rooms.hasRoom || typeof window.Arcadefleet?.signIn !== 'function';
+  openPanel(menuDialog);
+}
+
+byId('entry-menu').onclick = openMenu;
+byId('open-menu').onclick = openMenu;
+byId('menu-home').onclick = returnToStart;
+menuSignIn.onclick = () => {
+  if (rooms.hasRoom) return;
+  if (!playApp.hidden) saveStoreReturn(undefined, false);
+  window.Arcadefleet.signIn();
+};
 inviteButton.onclick = () => void rooms.openInvite();
 byId('view-results').onclick = () => openPanel(resultsDialog);
 
@@ -209,29 +230,32 @@ function openCrew(from, feedback) {
     return;
   }
   clearControls();
-  from.close();
+  from?.close();
   try { arcade.openCrew(); }
   catch (error) {
     recordConnection('ArcadeFleet Crew card could not open.', error);
     feedback.textContent = 'Couldn’t open Crews. Try again.';
-    openPanel(from);
+    if (from) openPanel(from);
     return;
   }
   // The SDK mounts its card on the body, outside the game's native dialogs.
   const sheet = byId('af-crew');
   if (!sheet) return;
-  game.inert = true;
+  const underlay = playApp.hidden ? entryScreen : game;
+  underlay.inert = true;
   sheet.querySelector('button')?.focus({ preventScroll: true });
   const observer = new MutationObserver(() => {
     if (sheet.isConnected) return;
     observer.disconnect();
-    game.inert = false;
+    underlay.inert = false;
     if (result) openPanel(resultsDialog);
-    else if (from === menuDialog) openPanel(menuDialog);
+    else if (from === menuDialog) openMenu();
+    else if (!entryScreen.hidden) byId('entry-crew').focus({ preventScroll: true });
   });
   observer.observe(document.body, { childList: true });
 }
 
+byId('entry-crew').onclick = () => openCrew(null, byId('entry-crew-status'));
 byId('menu-crew').onclick = () => openCrew(menuDialog, byId('menu-crew-status'));
 byId('results-crew').onclick = () => openCrew(resultsDialog, byId('results-crew-status'));
 
@@ -295,10 +319,21 @@ document.querySelectorAll('[data-key]').forEach(button => {
     event.preventDefault();
     useControls(event.pointerType === 'touch' ? 'touch' : 'pointer');
     button.setPointerCapture(event.pointerId);
+    if (portraitTouch.matches && !drag && !shotAim) {
+      shotAim = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: 0, y: 0 };
+    }
     press(button.dataset.key);
   });
+  button.addEventListener('pointermove', event => {
+    if (event.pointerId !== shotAim?.id) return;
+    shotAim.x = clamp((event.clientX - shotAim.startX) / 35, -1, 1);
+    shotAim.y = clamp((event.clientY - shotAim.startY) / 35, -1, 1);
+  });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    button.addEventListener(type, () => release(button.dataset.key));
+    button.addEventListener(type, event => {
+      if (event.pointerId === shotAim?.id) shotAim = null;
+      release(button.dataset.key);
+    });
   }
 });
 
@@ -476,7 +511,7 @@ function showResult(entry) {
   byId('view-results').hidden = false;
   if (room) void reportMatchResult(matchResult, won ? room.localUsername : room.opponent);
   if (tip) showMatchTip(matchResult, room, tip);
-  if (!game.querySelector('dialog[open]')) openPanel(resultsDialog);
+  if (!document.querySelector('dialog[open]')) openPanel(resultsDialog);
 }
 
 async function reportMatchResult(matchResult, winner) {
@@ -595,8 +630,8 @@ function createPeer(index) {
 }
 
 function playPractice(drill = false) {
-  menuDialog.close();
-  inviteDialog.close();
+  closePanels();
+  showCourt();
   rooms.leave();
   lobby('', 'restarted');
   if (drill && soundEnabled.checked) audio.unlock();
@@ -604,7 +639,7 @@ function playPractice(drill = false) {
 }
 
 practiceButton.onclick = () => playPractice();
-byId('drill').onclick = () => playPractice(true);
+byId('drill').onclick = () => withPlayAccess(() => playPractice(true));
 async function afterMatch(rematch) {
   const finished = result;
   if (!finished || game.inert) return;
@@ -660,9 +695,10 @@ function send(message) {
 }
 
 function localInput() {
+  const pointer = drag ?? shotAim;
   return {
-    x: drag?.x ?? Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')),
-    y: drag?.y ?? Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp')),
+    x: pointer?.x ?? Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')),
+    y: pointer?.y ?? Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp')),
     fixedMove: !!drag,
     shot: localShot,
     held: keys.has('KeyZ') ? 'drive' : keys.has('KeyX') ? 'lob' : null
@@ -743,6 +779,8 @@ function pointLabel(points, against) {
   return [0, 15, 30, 40][points];
 }
 function frame(now) {
+  requestAnimationFrame(frame);
+  if (playApp.hidden) return;
   if (!nextFrame || now - nextFrame > 100) nextFrame = now;
   const playing = mode === 'playing';
   const paused = !peer && (result || menuDialog.open || inviteDialog.open || storeDialog.open || rooms.inviting || game.inert);
@@ -765,7 +803,6 @@ function frame(now) {
   byId('p1').textContent = pointLabel(...match.points);
   byId('p2').textContent = pointLabel(match.points[1], match.points[0]);
   byId('games').textContent = 'GAMES ' + match.games.join('–');
-  requestAnimationFrame(frame);
 }
 const rooms = setupRooms({
   record: recordConnection,
@@ -773,6 +810,8 @@ const rooms = setupRooms({
   saveSignInReturn: () => saveStoreReturn(undefined, false),
   onPlayer(player) {
     const account = player?.username && !player.guest ? 'arcade:' + player.username.toLowerCase() : undefined;
+    signedIn = Boolean(account);
+    menuSignIn.hidden = signedIn || rooms.hasRoom || typeof window.Arcadefleet?.signIn !== 'function';
     preferences.connect(window.Arcadefleet, account);
   },
   onTip(opponent, data) {
@@ -839,7 +878,7 @@ catch { /* Start on a fresh court if the stored match could not be read. */ }
 clearStoreReturn();
 
 function openGame(savedMatch) {
-  delete document.documentElement.dataset.playLocked;
+  showCourt();
   const checkout = readTipReturn();
   const returningFromTip = checkout && (!rooms.hasRoom || rooms.id === checkout.room.id);
   if (returningFromTip) rooms.leave();
@@ -857,25 +896,29 @@ function openGame(savedMatch) {
   }
 }
 
-entryPlay.onclick = () => {
-  if (!playLocked()) return;
-  sharedLog.setEnabled(true);
-  if (!sharedLog.enabled) return;
-  shareGameplay.checked = true;
+entryPlay.onclick = () => withPlayAccess(() => {
   openGame();
   if (!rooms.hasRoom) court.focus({ preventScroll: true });
-};
-
-if (playLocked()) {
+});
+byId('entry-invite').onclick = () => withPlayAccess(() => {
+  if (rooms.hasRoom) {
+    openGame();
+    return;
+  }
+  showCourt();
   lobby();
-  showEntry();
-} else openGame(storeReturn?.match);
+  void rooms.openInvite();
+});
+
+if (rooms.hasRoom || storeReturn || readTipReturn()) {
+  withPlayAccess(() => openGame(storeReturn?.match));
+}
 setupStore({
   preferences,
   openPanel,
   drawPreview: drawPlayerPreview,
   canCheckout: () => !playLocked() && mode === 'playing' && !peer && !rooms.hasRoom && !rooms.inviting,
-  openOnReturn: Boolean(storeReturn && storeReturn.openStore !== false && !playLocked() && !rooms.hasRoom),
+  openOnReturn: Boolean(storeReturn && storeReturn.openStore !== false && !playApp.hidden && !rooms.hasRoom),
   returnItem: storeReturn?.item,
   saveReturn: saveStoreReturn,
   clearReturn: clearStoreReturn,

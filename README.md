@@ -4,7 +4,7 @@
 
 Jeu de tennis rétro pour navigateur, avec entraînement contre le CPU et parties à deux sur invitation.
 
-Le jeu ouvre directement le court contre le CPU. Clique sur **Invite friend** et connecte-toi au besoin avec ton compte ArcadeFleet. Copie ou partage le lien. Ton ami peut rejoindre avec Espresso Cash ou choisir **Play as a guest**. [Guide des salons ArcadeFleet](https://docs.arcadefleet.com/llms.txt)
+L’écran d’accueil propose **Play**, **Play with a friend**, et **🎮 Crew**. **Play** ouvre le court contre le CPU. Pour jouer avec un ami, connecte-toi au besoin avec ton compte ArcadeFleet, puis copie ou partage le lien. Ton ami peut rejoindre avec Espresso Cash ou choisir **Play as a guest**. [Guide des salons ArcadeFleet](https://docs.arcadefleet.com/llms.txt)
 
 ArcadeFleet Rooms échange les informations de connexion. Dès que les deux navigateurs sont prêts, WebRTC transporte les échanges en direct. En fin de partie, **Rematch** lance un nouveau match quand vous êtes tous les deux prêts.
 
@@ -22,7 +22,7 @@ L’agent de publication demande via Espresso la permission `publisher` sur la r
 
 ### Journaux de jeu
 
-Sur le site public, le bouton **Accept & play** active le partage des statistiques de jeu et ouvre le court. Le choix est conservé dans ce navigateur. Dans **Menu → Settings**, désactiver **Share anonymous gameplay** termine la partie en cours et rouvre l’écran d’entrée. Les journaux contiennent les résultats des points et de l’entraînement, le timing, la puissance, le bonus de vitesse et le type de commande. L’identifiant anonyme est propre au navigateur. Les pseudos, les wallets et les invitations restent hors de ces journaux. **Menu → Diagnostics** permet toujours d’exporter un journal local.
+Sur le site public, le premier choix de partie ouvre l’autorisation de partage des statistiques de jeu. Le choix est conservé dans ce navigateur. Dans **Menu → Settings**, désactiver **Share anonymous gameplay** termine la partie en cours et rouvre l’écran d’entrée. Les journaux contiennent les résultats des points et de l’entraînement, le timing, la puissance, le bonus de vitesse et le type de commande. L’identifiant anonyme est propre au navigateur. Les pseudos, les wallets et les invitations restent hors de ces journaux. **Menu → Diagnostics** permet toujours d’exporter un journal local.
 
 Pour analyser les échanges, lire le jeu `tennis.arcadefleet.com` via `POST https://api.arcadefleet.com/games/logs/read`, avec la clé `GAME_LOGS_KEY` émise au premier déploiement dans l’en-tête `X-Game-Logs-Key`. Filtrer par mode et type de commande avant de comparer les taux de retour, les durées de charge ou les motifs d’échec. [Documentation ArcadeFleet](https://docs.arcadefleet.com/llms.txt)
 
@@ -30,4 +30,4 @@ En quittant le score d’un match, ArcadeFleet peut afficher une carte de sponso
 
 Pour lancer le jeu en local, exécuter `python3 -m http.server 8000` depuis ce dossier et ouvrir `http://localhost:8000`.
 
-Sur téléphone, jouer en paysage avec la manette à gauche. Tu peux charger Drive ou Lob avant la frappe adverse. Relâche le bouton près du contact pour frapper. Au clavier, utilise les flèches ou WASD pour te déplacer, Z pour Drive et X pour Lob.
+Sur téléphone, les commandes se regroupent sous le court en portrait et se placent sur les côtés en paysage. En portrait, maintiens **Drive** ou **Lob** et glisse sur le bouton pour viser ou ajouter du lift. Relâche près du contact pour frapper. Au clavier, utilise les flèches ou WASD pour te déplacer, Z pour Drive et X pour Lob.
