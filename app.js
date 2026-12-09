@@ -68,6 +68,8 @@ let shotAim = null;
 let signedIn = false;
 let inviteOpening = false;
 let fullscreenAttempted = false;
+let wasCourtFullscreen = false;
+let fullscreenExitRequested = false;
 const stickDeadZone = 11;
 let remoteShot = null;
 let sentInput;
@@ -108,6 +110,11 @@ const fullscreenSupported = () => Boolean(
 
 function updateFullscreenButton() {
   const active = currentFullscreen() === fullscreenRoot;
+  if (wasCourtFullscreen && !active) {
+    if (!fullscreenExitRequested && !playApp.hidden) fullscreenAttempted = false;
+    fullscreenExitRequested = false;
+  }
+  wasCourtFullscreen = active;
   const label = active ? 'Exit fullscreen' : 'Fullscreen';
   fullscreenButton.hidden = !fullscreenSupported();
   fullscreenButton.setAttribute('aria-label', label);
@@ -118,8 +125,9 @@ function updateFullscreenButton() {
 function stopCourtFullscreen() {
   const exit = document.exitFullscreen ?? document.webkitExitFullscreen;
   if (currentFullscreen() === fullscreenRoot && exit) {
-    try { void Promise.resolve(exit.call(document)).catch(() => {}); }
-    catch { /* The browser may already have exited fullscreen. */ }
+    fullscreenExitRequested = true;
+    try { void Promise.resolve(exit.call(document)).catch(() => { fullscreenExitRequested = false; }); }
+    catch { fullscreenExitRequested = false; }
   }
 }
 
