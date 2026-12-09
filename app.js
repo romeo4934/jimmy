@@ -3,7 +3,7 @@ import { cpuInput, shotPreview, maxRallyPower, newMatch, step } from './tennis.j
 import { drawPlayerPreview, makeRenderer } from './render.js?v=phone-start';
 import { roster, setupStore } from './store.js?v=arcadefleet-rooms';
 import { setupPreferences } from './preferences.js?v=arcadefleet-rooms';
-import { gameLogs, pointMetrics } from './game-logs.js?v=direct-play';
+import { gameLogs, pointMetrics } from './game-logs.js?v=direct-play-settings';
 import { forgetTip, readTipReturn, rememberTip, returnedTipStatus } from './arcade-tips.js?v=arcadefleet-rooms';
 
 import { connectionLog, courtSound, playLog } from './feedback.js?v=rooms-diagnostics';

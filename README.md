@@ -22,7 +22,7 @@ L’agent de publication demande via Espresso la permission `publisher` sur la r
 
 ### Journaux de jeu
 
-Sur le site public, le partage des statistiques de jeu est activé par défaut. Dans **Menu → Settings**, désactiver **Share anonymous gameplay** coupe le partage. Le choix est conservé dans ce navigateur. Les journaux contiennent les résultats des points et de l’entraînement, le timing, la puissance, le bonus de vitesse et le type de commande. L’identifiant anonyme est propre au navigateur. Les pseudos, les wallets et les invitations restent hors de ces journaux. **Menu → Diagnostics** permet toujours d’exporter un journal local.
+Sur le site public, le partage des statistiques de jeu est facultatif. Le réglage **Share anonymous gameplay** se trouve dans **Menu → Settings**. Le choix est conservé dans ce navigateur. Les journaux contiennent les résultats des points et de l’entraînement, le timing, la puissance, le bonus de vitesse et le type de commande. L’identifiant anonyme est propre au navigateur. Les pseudos, les wallets et les invitations restent hors de ces journaux. **Menu → Diagnostics** permet toujours d’exporter un journal local.
 
 Pour analyser les échanges, lire le jeu `tennis.arcadefleet.com` via `POST https://api.arcadefleet.com/games/logs/read`, avec la clé `GAME_LOGS_KEY` émise au premier déploiement dans l’en-tête `X-Game-Logs-Key`. Filtrer par mode et type de commande avant de comparer les taux de retour, les durées de charge ou les motifs d’échec. [Documentation ArcadeFleet](https://docs.arcadefleet.com/llms.txt)
 

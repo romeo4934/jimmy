@@ -8,11 +8,11 @@ const batchSize = 50;
 // out drops unsent data and stops lifecycle events as well as gameplay events.
 export function gameLogs(onPageEnd) {
   const available = location.origin === `https://${host}`;
-  let enabled = available;
+  let enabled = false;
   let session;
   let timer;
 
-  try { enabled = available && localStorage.getItem(sharingKey) !== 'no'; }
+  try { enabled = available && localStorage.getItem(sharingKey) === 'yes'; }
   catch { /* The player can still change sharing for this tab. */ }
 
   function record(type, data = {}) {
