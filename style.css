@@ -101,6 +101,7 @@ button.secondary:hover { background: #31554b; }
 }
 .court-actions button:hover { background: #284a42; }
 .court-actions #open-invite { border-color: #e4f18c7a; color: var(--lime); }
+.court-actions #court-fullscreen { min-width: 42px; padding-inline: .5rem; font-size: 1.15rem; }
 .score {
   position: absolute;
   z-index: 1;

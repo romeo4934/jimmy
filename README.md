@@ -31,3 +31,5 @@ En quittant le score d’un match, ArcadeFleet peut afficher une carte de sponso
 Pour lancer le jeu en local, exécuter `python3 -m http.server 8000` depuis ce dossier et ouvrir `http://localhost:8000`.
 
 Sur téléphone, les commandes se regroupent sous le court en portrait et se placent sur les côtés en paysage. En portrait, maintiens **Drive** ou **Lob** et glisse sur le bouton pour viser ou ajouter du lift. Relâche près du contact pour frapper. Au clavier, utilise les flèches ou WASD pour te déplacer, Z pour Drive et X pour Lob.
+
+Le plein écran est demandé quand tu lances une partie ou un entraînement. Quand un lien rejoint le match automatiquement, le premier appui sur le court ou une commande lance la demande. Le bouton ⛶ permet de basculer manuellement sur les navigateurs compatibles.

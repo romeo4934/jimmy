@@ -14,6 +14,8 @@ const playApp = byId('play-app');
 const court = byId('court');
 const game = byId('game');
 const courtMode = byId('court-mode');
+const fullscreenButton = byId('court-fullscreen');
+const touchScreen = matchMedia('(any-pointer: coarse)');
 const menuDialog = byId('menu-dialog');
 const storeDialog = byId('store');
 const resultsDialog = byId('match-results');
@@ -64,6 +66,7 @@ let drag = null;
 let shotAim = null;
 let signedIn = false;
 let inviteOpening = false;
+let fullscreenAttempted = false;
 const stickDeadZone = 11;
 let remoteShot = null;
 let sentInput;
@@ -95,25 +98,50 @@ function showCourt() {
   practiceButton.hidden = false;
 }
 
+const fullscreenRoot = document.documentElement;
+const currentFullscreen = () => document.fullscreenElement ?? document.webkitFullscreenElement;
+const fullscreenSupported = () => Boolean(
+  (fullscreenRoot.requestFullscreen && document.fullscreenEnabled !== false) ||
+  (fullscreenRoot.webkitRequestFullscreen && document.webkitFullscreenEnabled !== false)
+);
+
+function updateFullscreenButton() {
+  const active = currentFullscreen() === fullscreenRoot;
+  const label = active ? 'Exit fullscreen' : 'Fullscreen';
+  fullscreenButton.hidden = !fullscreenSupported();
+  fullscreenButton.setAttribute('aria-label', label);
+  fullscreenButton.setAttribute('aria-pressed', String(active));
+  fullscreenButton.title = label;
+}
+
 function stopCourtFullscreen() {
-  const active = document.fullscreenElement ?? document.webkitFullscreenElement;
   const exit = document.exitFullscreen ?? document.webkitExitFullscreen;
-  if (active === document.documentElement && exit) {
+  if (currentFullscreen() === fullscreenRoot && exit) {
     try { void Promise.resolve(exit.call(document)).catch(() => {}); }
     catch { /* The browser may already have exited fullscreen. */ }
   }
 }
 
 function requestCourtFullscreen() {
-  const root = document.documentElement;
-  const request = root.requestFullscreen ?? root.webkitRequestFullscreen;
-  if (!request || document.fullscreenElement || document.webkitFullscreenElement) return;
+  if (!fullscreenSupported() || currentFullscreen() || navigator.userActivation?.isActive === false) return;
+  fullscreenAttempted = true;
   try {
-    void Promise.resolve(request.call(root)).then(() => {
-      if (playApp.hidden) stopCourtFullscreen();
+    const request = fullscreenRoot.requestFullscreen && document.fullscreenEnabled !== false
+      ? fullscreenRoot.requestFullscreen({ navigationUI: 'hide' })
+      : fullscreenRoot.webkitRequestFullscreen();
+    void Promise.resolve(request).then(() => {
+      if (playApp.hidden && !inviteOpening) stopCourtFullscreen();
     }).catch(() => {});
   } catch { /* The court already fills the available viewport. */ }
 }
+
+fullscreenButton.onclick = () => {
+  if (currentFullscreen() === fullscreenRoot) stopCourtFullscreen();
+  else requestCourtFullscreen();
+};
+document.addEventListener('fullscreenchange', updateFullscreenButton);
+document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+updateFullscreenButton();
 
 function returnToStart() {
   closePanels();
@@ -122,6 +150,7 @@ function returnToStart() {
   playApp.hidden = true;
   entryScreen.hidden = false;
   stopCourtFullscreen();
+  fullscreenAttempted = false;
   byId('menu-home').hidden = true;
   practiceButton.hidden = true;
   entryPlay.focus({ preventScroll: true });
@@ -172,13 +201,23 @@ window.addEventListener('keydown', event => {
   event.preventDefault();
   useControls('keyboard');
   press(key);
+  if (!fullscreenAttempted) requestCourtFullscreen();
 });
 function release(key) {
   keys.delete(key);
   if (shotKeys[key] && !aiming()) resumeMovement();
 }
 window.addEventListener('keyup', event => release(movementKeys[event.code] || event.code));
-court.addEventListener('pointerdown', () => court.focus({ preventScroll: true }));
+function focusCourt() {
+  if (!touchScreen.matches) court.focus({ preventScroll: true });
+}
+
+court.addEventListener('pointerdown', focusCourt);
+// Invite links can join without a tap. Touch pointerup supplies the browser's user activation.
+game.addEventListener('pointerup', event => {
+  if (fullscreenAttempted || mode !== 'playing' || result || game.inert) return;
+  if (event.target === court || event.target.closest('.touch')) requestCourtFullscreen();
+});
 
 function paintStick(x, y) {
   const scale = Math.min(1, 29 / (Math.hypot(x,y) || 1));
@@ -224,6 +263,7 @@ menuSignIn.onclick = () => {
   window.Arcadefleet.signIn();
 };
 inviteButton.onclick = () => {
+  requestCourtFullscreen();
   if (rooms.hasRoom) rooms.start();
   else void openStandardInvite();
 };
@@ -311,6 +351,10 @@ async function openStandardInvite() {
     clearInviteReturn();
     inviteOpening = false;
     underlay.inert = false;
+    if (playApp.hidden) {
+      stopCourtFullscreen();
+      fullscreenAttempted = false;
+    }
     if (!rooms.hasRoom && !focus.closest('[hidden]')) focus.focus({ preventScroll: true });
   }
 }
@@ -459,7 +503,7 @@ function enter(message, focus = true, drill = false) {
   courtMode.textContent = drill ? 'Return drill' : peer ? 'Online · vs ' + opponent : 'VS CPU';
   if (focus) {
     startMeasuredMatch();
-    court.focus({ preventScroll: true });
+    focusCourt();
   }
 }
 
@@ -689,6 +733,7 @@ function createPeer(index) {
 function playPractice(drill = false) {
   closePanels();
   showCourt();
+  requestCourtFullscreen();
   rooms.leave();
   lobby('', 'restarted');
   if (drill && soundEnabled.checked) audio.unlock();
@@ -700,6 +745,7 @@ byId('drill').onclick = () => playPractice(true);
 async function afterMatch(rematch) {
   const finished = result;
   if (!finished || game.inert) return;
+  requestCourtFullscreen();
   if (!finished.drill && !finished.sponsorShown && typeof window.brij?.ad === 'function') {
     finished.sponsorShown = true;
     // The sponsor card lives outside the court and must be able to receive input.
@@ -958,11 +1004,12 @@ function openGame(savedMatch, waitingRoom) {
 entryPlay.onclick = () => {
   openGame();
   requestCourtFullscreen();
-  if (!rooms.hasRoom) court.focus({ preventScroll: true });
+  if (!rooms.hasRoom) focusCourt();
 };
 entryInvite.onclick = () => {
   if (rooms.hasRoom) openGame();
   else void openStandardInvite();
+  requestCourtFullscreen();
 };
 
 let inviteReturn;

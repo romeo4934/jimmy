@@ -12,7 +12,7 @@
     location.replace(secure.href);
   }
 </script>
-<link rel="stylesheet" href="./style.css?v=standard-invite">
+<link rel="stylesheet" href="./style.css?v=match-fullscreen">
 </head>
 <body>
 <section id="play-entry" class="play-entry" aria-labelledby="entry-title">
@@ -39,6 +39,7 @@
     <button id="open-invite" type="button">Invite friend</button>
     <button id="open-store" type="button">Store</button>
     <button id="open-menu" type="button">Menu</button>
+    <button id="court-fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen" hidden>⛶</button>
   </nav>
 </div>
 <div id="score" class="score"><div><i></i><span id="p1-name" class="score-name">You</span><strong id="p1">0</strong></div><span id="games">GAMES 0–0</span><div><i></i><span id="p2-name" class="score-name">CPU</span><strong id="p2">0</strong></div></div>
@@ -118,6 +119,6 @@
 </dialog>
 <script defer src="https://api.arcadefleet.com/games/brij-log.js"></script>
 <script defer src="https://api.arcadefleet.com/games/arcade.js?v=invite-20261209"></script>
-<script type="module" src="./app.js?v=direct-play-settings"></script>
+<script type="module" src="./app.js?v=match-fullscreen"></script>
 </body>
 </html>
